@@ -1,0 +1,156 @@
+import express from "express";
+import pool from "../db.js";
+import requireAuth from "../middleware/requireAuth.js";
+
+const router = express.Router();
+
+router.get("/search", async (req, res) => {
+  try {
+
+        const q = req.query.q;
+
+        if (
+            typeof q !== "string" ||
+            q.trim() === ""
+        ) {
+           return res.status(400).json({
+           error: "search query is required"
+        });
+    }
+
+        
+    const url = `https://api.themoviedb.org/3/search/movie?api_key=${process.env.TMDB_API_KEY}&query=${encodeURIComponent(q)}`;
+
+         const response = await fetch(url);
+         if (!response.ok){
+            return res.status(502).json({ error:"TMDB failed"});
+            
+         }
+
+         const data = await response.json();
+
+         const movies =data.results.map((m) =>({
+            external_id:String(m.id),
+            name:m.title,
+            year:m.release_date
+            ?Number(m.release_date.slice(0, 4))
+            : null,
+            poster_url: m.poster_path
+             ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
+             : null,
+            } ));
+
+
+         return res.json(movies);
+           } catch (error) {
+            console.error(error);
+           res.status(500).json({ error: "Internal server error" });
+            }
+           });
+
+           router.post("/import", requireAuth, async (req, res) => {
+  try {
+    const { external_id } = req.body;
+
+    if (
+      typeof external_id !== "string" ||
+      external_id.trim() === ""
+    ) {
+      return res.status(400).json({
+        error: "external_id is required"
+      });
+    }
+
+        const response = await fetch(
+        `https://api.themoviedb.org/3/movie/${encodeURIComponent(external_id)}?api_key=${process.env.TMDB_API_KEY}`
+        );
+
+        if (response.status === 404) {
+         return res.status(404).json({
+         error: "Movie not found"
+         });
+        }
+
+         if (!response.ok) {
+         return res.status(502).json({
+         error: "TMDB failed"
+          }); 
+        }
+
+        const m = await response.json();
+
+    const name = m.title;
+    const year = m.release_date
+      ? Number(m.release_date.slice(0, 4))
+      : null;
+    const poster_url = m.poster_path
+      ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
+      : null;
+
+    const result = await pool.query(
+      `INSERT INTO titles (external_id, type, name, year, poster_url)
+       VALUES ($1, 'movie', $2, $3, $4)
+       ON CONFLICT (type, external_id)
+       DO UPDATE SET name = EXCLUDED.name
+       RETURNING *`,
+      [String(m.id), name, year, poster_url]
+    );
+
+    return res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      error: "Internal server error"
+    });
+  }
+});
+
+
+   router.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const titleResult = await pool.query(
+      "SELECT * FROM titles WHERE id = $1",
+      [id]
+    );
+
+    if (titleResult.rows.length === 0) {
+      return res.status(404).json({
+        error: "Title not found"
+      });
+    }
+
+    const reviewsResult = await pool.query(
+      `SELECT
+         reviews.id,
+         reviews.user_id,
+         reviews.title_id,
+         reviews.rating,
+         reviews.review,
+         reviews.is_anonymous,
+         reviews.created_at,
+         CASE
+           WHEN reviews.is_anonymous THEN NULL
+           ELSE users.username
+         END AS username
+       FROM reviews
+       JOIN users ON users.id = reviews.user_id
+       WHERE reviews.title_id = $1
+       ORDER BY reviews.created_at DESC`,
+      [id]
+    );
+
+    return res.json({
+      ...titleResult.rows[0],
+      reviews: reviewsResult.rows
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      error: "Internal server error"
+    });
+  }
+});
+
+export default router;

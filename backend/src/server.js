@@ -1,0 +1,168 @@
+import pool from "./db.js"
+import express from "express";
+import authRouter from "./routes/auth.js";
+import requireAuth from "./middleware/requireAuth.js";
+import titlesRouter from "./routes/titles.js";
+import cors from "cors";
+import usersRouter from "./routes/users.js";
+
+
+
+
+const app = express();
+app.use(cors({ origin: "http://localhost:5173" }));
+app.use(express.json());
+app.use("/users",usersRouter);
+
+app.use("/titles", titlesRouter);
+app.use("/auth", authRouter);
+
+app.get("/",async(req,res) => {
+    try{
+        const result = await pool.query("SELECT NOW()");
+
+        res.json({
+            message:"API RUNNING!",
+            time: result.rows[0].now
+        
+        });
+    }catch(error){
+        console.error(error);
+        res.status(500).json({error:"Database error"});
+    }
+    
+});
+
+app.get("/reviews" , async(req,res) => {
+
+    try{
+    const result = await pool.query("SELECT *FROM reviews");
+
+    res.status(200).json(result.rows);
+    }catch(error){
+        console.error(error);
+        res.status(500).json({error:"Datbase error"});
+    }
+});
+
+
+
+app.post("/reviews",requireAuth,async(req,res) => {
+    try{
+
+        const { title_id, rating, review,is_anonymous} = req.body;
+
+        if (
+            !Number.isInteger(title_id) || title_id < 1 ||
+            !Number.isInteger(rating) || rating < 1 || rating > 5 ||
+            (review !== undefined && review !== null &&
+                typeof review !== "string") ||
+            (is_anonymous !== undefined &&
+                typeof is_anonymous !== "boolean")
+) {
+            return res.status(400).json({
+                error:"Invalid review details"
+            });
+        }
+        const result = await pool.query(
+            "INSERT INTO reviews (user_id, title_id, rating, review , is_anonymous) VALUES ($1,$2,$3, $4 , $5) RETURNING *",
+            [req.userId,
+            title_id,
+            rating,
+            review ?? null,
+            is_anonymous ?? false]
+        );
+
+        res.status(201).json(result.rows[0]);
+    }catch(error){
+        console.error(error);
+
+        if (error.code === "23503") {
+        return res.status(400).json({
+            error: "User or title does not exist"
+        });
+    }
+        res.status(500).json({
+            error:"Database error"
+        });
+    }
+
+});
+
+
+app.patch("/reviews/:id",async(req,res)=>{
+    try{
+
+    const id = Number(req.params.id);
+    const rating = req.body.rating;
+
+    if(!Number.isInteger(id) || id <1 ){
+        return res.status(400).json({error:"Invalid ID"});
+    }
+
+    if(!Number.isInteger(rating) || rating<1 || rating > 5){
+        return res.status(400).json({error:"Invalid Rating"});
+    }
+    const result = await pool.query(
+       `UPDATE reviews 
+        SET rating = $1
+        WHERE  id = $2
+        RETURNING *`,
+        [rating,id]
+     );
+
+     if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Review not found"
+            });
+        }
+
+    res.status(200).json(result.rows[0]);
+    }catch(error){
+        console.error(error);
+        res.status(500).json({error:"databsae failed"
+
+        });
+    }
+ 
+
+});
+
+app.delete("/reviews/:id",async(req,res)=>{
+
+    try{
+
+        const id = Number(req.params.id);
+
+        if(!Number.isInteger(id) || id <1 ){
+        return res.status(400).json({error:"Invalid ID"});
+    }
+
+
+        const result = await pool.query(
+            `DELETE FROM reviews 
+            WHERE id = $1 
+            RETURNING *`,
+            [id]
+        );
+
+            if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Review not found"
+            });
+        }
+            res.status(200).json(result.rows[0]);
+
+
+    }catch(error){
+        console.log(error);
+        res.status(500).json({error:"failed delete"});
+    }
+})
+
+
+
+
+app.listen(3000,() => {
+console.log("server started")
+});
