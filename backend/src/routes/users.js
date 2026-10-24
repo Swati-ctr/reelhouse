@@ -45,8 +45,9 @@ router.get("/:username", async (req, res) => {
       reviews: reviewsResult.rows
     });
   } catch (err) {
-  console.error("PROFILE ROUTE ERROR:", err.message);
-res.status(500).json({ error: err.message });  }
+  console.error("Profile route failed:", err);
+  res.status(500).json({ error: "Server error" });
+}
 });
 
 export default router;

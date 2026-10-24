@@ -5,7 +5,8 @@ import requireAuth from "./middleware/requireAuth.js";
 import titlesRouter from "./routes/titles.js";
 import cors from "cors";
 import usersRouter from "./routes/users.js";
-
+import listsRouter from "./routes/lists.js";
+import threadsRouter from "./routes/threads.js";
 
 
 
@@ -13,9 +14,11 @@ const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
 app.use("/users",usersRouter);
-
+app.use("/lists", listsRouter);
 app.use("/titles", titlesRouter);
 app.use("/auth", authRouter);
+app.use("/threads", threadsRouter);
+
 
 app.get("/",async(req,res) => {
     try{

@@ -42,3 +42,35 @@ input:focus, textarea:focus { outline: 1px solid var(--accent); }
 .review-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
 .review-user { font-weight: 600; }
 .review-stars { color: var(--accent); }
+.profile-head { margin-bottom: 28px; }
+.profile-head h1 { margin-bottom: 4px; }
+.diary-item { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.diary-item img, .diary-item .no-poster { width: 70px; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+.diary-date { color: var(--muted); font-size: 13px; }
+@media (max-width: 600px) {
+  .nav { padding: 12px 16px; }
+  .logo { font-size: 18px; }
+  .nav-links { gap: 12px; font-size: 14px; }
+  .container { padding: 16px 12px; }
+  .search { flex-direction: column; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+  .title-head { flex-direction: column; align-items: center; text-align: center; }
+  .title-head img { width: 160px; }
+  .form { margin: 30px auto; }
+  .diary-item img, .diary-item .no-poster { width: 56px; }
+}
+/* make all inputs full width and match the app font */
+input, textarea { width: 100%; font-family: inherit; }
+input[type="checkbox"] { width: auto; }
+
+.thread-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+.thread-form textarea { resize: vertical; }
+
+.thread { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.vote-col { display: flex; flex-direction: column; align-items: center; min-width: 36px; }
+.vote-btn { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; padding: 2px; }
+.vote-btn:hover { color: var(--accent); }
+.score { font-weight: 700; }
+.thread-meta { font-size: 13px; color: var(--muted); }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.modal { max-width: 360px; width: 90%; }

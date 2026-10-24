@@ -9,6 +9,7 @@ export default function Home({ token }) {
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const navigate = useNavigate();
+  const [showPrompt, setShowPrompt] = useState(false);
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -29,7 +30,7 @@ setResults(data);
   }
 
   async function openTitle(movie) {
-    if (!token) return navigate("/login");
+    if (!token) return setShowPrompt(true);
     try {
       const saved = await api("/titles/import", {
   method: "POST",
@@ -71,6 +72,18 @@ navigate(`/title/${saved.id}`);
           </div>
         ))}
       </div>
+      {showPrompt && (
+  <div className="overlay" onClick={() => setShowPrompt(false)}>
+    <div className="card modal" onClick={(e) => e.stopPropagation()}>
+      <h3>Login to view this movie</h3>
+      <p className="muted">Create a free account to read and write reviews.</p>
+      <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+        <button className="btn" onClick={() => navigate("/login")}>Login</button>
+        <button className="btn btn-ghost" onClick={() => navigate("/register")}>Register</button>
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 }

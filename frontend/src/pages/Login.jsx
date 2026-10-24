@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate,Link } from "react-router-dom";
 import { api } from "../api.js";
 
 export default function Login({ setToken }) {
@@ -20,6 +20,7 @@ export default function Login({ setToken }) {
         });
 
         localStorage.setItem("token", data.token);
+        localStorage.setItem("username", data.username);
         setToken(data.token);
         navigate("/");
 
