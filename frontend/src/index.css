@@ -74,3 +74,6 @@ input[type="checkbox"] { width: auto; }
 .thread-meta { font-size: 13px; color: var(--muted); }
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .modal { max-width: 360px; width: 90%; }
+.toggle { display: flex; gap: 8px; margin-bottom: 14px; }
+.toggle button { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 14px; }
+.toggle button.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }

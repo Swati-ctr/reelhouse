@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { api } from "../api.js";
 import StarRating from "../components/StarRating.jsx";
 import Threads from "../components/Threads.jsx";
+import Poster from "../components/Poster.jsx";
 
 
 export default function TitlePage({ token }) {
@@ -123,11 +124,12 @@ export default function TitlePage({ token }) {
     <div>
       <div className="title-head">
         {title.poster_url && (
-          <img src={title.poster_url} alt={title.name} />
+          <Poster src={title.poster_url} alt={title.name} />
         )}
 
         <div>
           <h1>{title.name}</h1>
+          {title.artist && <p className="muted">{title.artist}</p>}
           <p className="muted">
             {title.year} · {title.type}
           </p>
