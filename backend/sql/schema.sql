@@ -19,7 +19,7 @@ CREATE TABLE reviews (
     user_id INTEGER NOT NULL REFERENCES users(id),
     title_id INTEGER NOT NULL REFERENCES titles(id),
     rating INTEGER CHECK(rating BETWEEN 1 AND 5),
-    review TEXT
+    review TEXT , 
     is_anonymous BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

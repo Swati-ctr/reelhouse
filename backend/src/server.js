@@ -1,13 +1,15 @@
+import "dotenv/config";
 import pool from "./db.js"
 import express from "express";
 import authRouter from "./routes/auth.js";
 import requireAuth from "./middleware/requireAuth.js";
 import titlesRouter from "./routes/titles.js";
 import cors from "cors";
+import { startQueue } from "./queue.js";
 import usersRouter from "./routes/users.js";
 import listsRouter from "./routes/lists.js";
 import threadsRouter from "./routes/threads.js";
-
+import { enqueueAnalysis } from "./queue.js";
 
 
 const app = express();
@@ -75,6 +77,7 @@ app.post("/reviews",requireAuth,async(req,res) => {
             review ?? null,
             is_anonymous ?? false]
         );
+        enqueueAnalysis(result.rows[0].id).catch(console.error);
 
         res.status(201).json(result.rows[0]);
     }catch(error){
@@ -166,6 +169,14 @@ app.delete("/reviews/:id",async(req,res)=>{
 
 
 
-app.listen(3000,() => {
-console.log("server started")
+startQueue()
+    .then(() => {
+        app.listen(3000, () => {
+            console.log("server started");
+        });
+    })
+    .catch((error) => {
+        console.error("Failed to start job queue:", error);
+        process.exit(1);
+    
 });
