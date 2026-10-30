@@ -1,10 +1,11 @@
 
 import express from "express";
 import pool from "../db.js";
+import optionalAuth from "../middleware/optionalAuth.js";
 
 const router = express.Router();
 
-router.get("/:username", async (req, res) => {
+router.get("/:username",optionalAuth, async (req, res) => {
   const { username } = req.params;
 
   try {
@@ -36,8 +37,9 @@ router.get("/:username", async (req, res) => {
          SELECT id FROM users WHERE username = $1
        )
        AND r.is_anonymous = false
+       AND (r.is_toxic IS NOT TRUE OR r.user_id = $2)
        ORDER BY r.created_at DESC`,
-      [username]
+      [username, req.userId || null]
     );
 
     res.json({

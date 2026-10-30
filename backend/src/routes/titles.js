@@ -252,7 +252,8 @@ router.post("/import/album", requireAuth, async (req, res) => {
        FROM reviews
        JOIN users ON users.id = reviews.user_id
        WHERE reviews.title_id = $1
-       ORDER BY reviews.created_at DESC`,
+         AND reviews.is_toxic IS NOT TRUE
+      ORDER BY reviews.created_at DESC`,
       [id]
     );
 

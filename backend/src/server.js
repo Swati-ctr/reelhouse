@@ -1,5 +1,6 @@
 import "dotenv/config";
 import pool from "./db.js"
+
 import express from "express";
 import authRouter from "./routes/auth.js";
 import requireAuth from "./middleware/requireAuth.js";
@@ -41,7 +42,9 @@ app.get("/",async(req,res) => {
 app.get("/reviews" , async(req,res) => {
 
     try{
-    const result = await pool.query("SELECT *FROM reviews");
+    const result = await pool.query(
+    "SELECT * FROM reviews WHERE is_toxic = FALSE OR is_toxic IS NULL"
+);
 
     res.status(200).json(result.rows);
     }catch(error){

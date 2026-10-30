@@ -28,6 +28,7 @@ export default function TitlePage({ token }) {
   async function loadTitle() {
     try {
       const data = await api(`/titles/${id}`);
+      console.log("TITLE DATA:", data);
       setTitle(data);
       setReviews(data.reviews);
     } catch (err) {
@@ -135,6 +136,13 @@ export default function TitlePage({ token }) {
           </p>
         </div>
       </div>
+
+      {title.ai_summary && (
+  <div className="card" style={{ marginTop: 24, marginBottom: 24 }}>
+    <h3>AI Audience Summary</h3>
+    <p>{title.ai_summary}</p>
+  </div>
+)}
 
       {/* Add to list */}
       {token && (
