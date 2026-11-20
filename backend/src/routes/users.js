@@ -37,7 +37,10 @@ router.get("/:username",optionalAuth, async (req, res) => {
          SELECT id FROM users WHERE username = $1
        )
        AND r.is_anonymous = false
-       AND (r.is_toxic IS NOT TRUE OR r.user_id = $2)
+       AND (
+        r.moderation_status = 'approved'
+        OR r.user_id = $2
+)
        ORDER BY r.created_at DESC`,
       [username, req.userId || null]
     );

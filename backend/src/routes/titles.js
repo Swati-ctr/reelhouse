@@ -1,5 +1,6 @@
 import express from "express";
 import pool from "../db.js";
+import optionalAuth from "../middleware/optionalAuth.js";
 import requireAuth from "../middleware/requireAuth.js";
 
 const router = express.Router();
@@ -133,14 +134,25 @@ router.get("/search", async (req, res) => {
     const poster_url = m.poster_path
       ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
       : null;
+      const overview = m.overview || null;
+
+    const genres = m.genres
+      ? m.genres.map((g) => g.name)
+      : [];
 
     const result = await pool.query(
-      `INSERT INTO titles (external_id, type, name, year, poster_url)
-       VALUES ($1, 'movie', $2, $3, $4)
+      `INSERT INTO titles
+       (external_id, type, name, year, poster_url, overview, genres)
+       VALUES ($1, 'movie', $2, $3, $4, $5, $6)
        ON CONFLICT (type, external_id)
-       DO UPDATE SET name = EXCLUDED.name
+       DO UPDATE SET
+       name = EXCLUDED.name,
+       year = EXCLUDED.year,
+       poster_url = EXCLUDED.poster_url,
+       overview = EXCLUDED.overview,
+       genres = EXCLUDED.genres
        RETURNING *`,
-      [String(m.id), name, year, poster_url]
+      [String(m.id), name, year, poster_url, overview, genres]
     );
 
     return res.status(201).json(result.rows[0]);
@@ -167,7 +179,7 @@ router.post("/import/album", requireAuth, async (req, res) => {
     }
 
     const response = await fetch(
-      `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(external_id)}?inc=artists&fmt=json`,
+      `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(external_id)}?inc=artists+tags&fmt=json`,
       {
         headers: {
           "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`
@@ -191,6 +203,11 @@ router.post("/import/album", requireAuth, async (req, res) => {
 
     const name = album.title;
     const artist = album["artist-credit"]?.[0]?.name ?? null;
+    const genres = album.tags
+       ? album.tags
+      .filter((tag) => tag.count >= 1)
+      .map((tag) => tag.name)
+       : [];
     const year = album["first-release-date"]
       ? Number(album["first-release-date"].slice(0, 4))
       : null;
@@ -198,16 +215,17 @@ router.post("/import/album", requireAuth, async (req, res) => {
       `https://coverartarchive.org/release-group/${album.id}/front-250`;
 
     const result = await pool.query(
-      `INSERT INTO titles (external_id, type, name, year, poster_url, artist)
-       VALUES ($1, 'album', $2, $3, $4, $5)
+      `INSERT INTO titles (external_id, type, name, year, poster_url, artist,genres)
+       VALUES ($1, 'album', $2, $3, $4, $5, $6)
        ON CONFLICT (type, external_id)
        DO UPDATE SET
          name = EXCLUDED.name,
          year = EXCLUDED.year,
          poster_url = EXCLUDED.poster_url,
-         artist = EXCLUDED.artist
+         artist = EXCLUDED.artist,
+         genres = EXCLUDED.genres
        RETURNING *`,
-      [album.id, name, year, poster_url, artist]
+      [album.id, name, year, poster_url, artist,genres]
     );
 
     return res.status(201).json(result.rows[0]);
@@ -221,7 +239,7 @@ router.post("/import/album", requireAuth, async (req, res) => {
 
 
 
-   router.get("/:id", async (req, res) => {
+   router.get("/:id",optionalAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -243,6 +261,9 @@ router.post("/import/album", requireAuth, async (req, res) => {
          reviews.title_id,
          reviews.rating,
          reviews.review,
+         reviews.is_spoiler,
+         reviews.ai_status,
+         reviews.moderation_status,
          reviews.is_anonymous,
          reviews.created_at,
          CASE
@@ -252,9 +273,12 @@ router.post("/import/album", requireAuth, async (req, res) => {
        FROM reviews
        JOIN users ON users.id = reviews.user_id
        WHERE reviews.title_id = $1
-         AND reviews.is_toxic IS NOT TRUE
-      ORDER BY reviews.created_at DESC`,
-      [id]
+AND (
+    reviews.moderation_status = 'approved'
+    OR reviews.user_id = $2
+)
+ORDER BY reviews.created_at DESC`,
+      [id, req.userId ?? null]
     );
 
     return res.json({

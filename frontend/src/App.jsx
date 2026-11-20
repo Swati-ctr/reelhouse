@@ -7,6 +7,8 @@ import TitlePage from "./pages/TitlePage.jsx";
 import Profile from "./pages/Profile.jsx";
 import MyLists from "./pages/MyLists.jsx";
 import ListPage from "./pages/ListPage.jsx";
+import Recommendations from "./pages/Recommendations.jsx";
+
 
 function Navbar({ token, setToken }) {
   const navigate = useNavigate();
@@ -34,6 +36,10 @@ function Navbar({ token, setToken }) {
       My Lists
     </Link>
 
+    <Link to="/recommendations" className="btn">
+     Recommendations
+     </Link>
+
    
 
     <button className="btn btn-ghost" onClick={logout}>
@@ -59,7 +65,8 @@ export default function App() {
       <Navbar token={token} setToken={setToken} />
       <div className="container">
         <Routes>
-          <Route path="/" element={<Home token={token} />} />        
+          <Route path="/" element={<Home token={token} />} />       
+          <Route path="/recommendations" element={<Recommendations />} /> 
             <Route path="/login" element={<Login setToken={setToken} />} />
           <Route path="/register" element={<Register setToken={setToken} />} />
           <Route path="/title/:id" element={<TitlePage token={token} />} />

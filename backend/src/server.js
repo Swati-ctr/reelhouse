@@ -11,6 +11,8 @@ import usersRouter from "./routes/users.js";
 import listsRouter from "./routes/lists.js";
 import threadsRouter from "./routes/threads.js";
 import { enqueueAnalysis } from "./queue.js";
+import searchRouter from "./routes/search.js";
+import recommendationsRouter from "./routes/recommendations.js";
 
 
 const app = express();
@@ -21,7 +23,8 @@ app.use("/lists", listsRouter);
 app.use("/titles", titlesRouter);
 app.use("/auth", authRouter);
 app.use("/threads", threadsRouter);
-
+app.use("/search", searchRouter);
+app.use("/recommendations", requireAuth, recommendationsRouter);
 
 app.get("/",async(req,res) => {
     try{
@@ -97,6 +100,44 @@ app.post("/reviews",requireAuth,async(req,res) => {
     }
 
 });
+
+app.post("/reviews/:id/retry", requireAuth, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        // Only the author can retry their own failed review
+        const result = await pool.query(
+            `UPDATE reviews
+             SET ai_status = 'pending',
+                 moderation_status = 'pending'
+             WHERE id = $1
+               AND user_id = $2
+               AND ai_status = 'failed'
+             RETURNING id`,
+            [id, req.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Failed review not found"
+            });
+        }
+
+        await enqueueAnalysis(id);
+
+        res.json({
+            message: "Review analysis requeued"
+        });
+
+    } catch (error) {
+        console.error("Retry failed:", error);
+
+        res.status(500).json({
+            error: "Could not retry review analysis"
+        });
+    }
+});
+
 
 
 app.patch("/reviews/:id",async(req,res)=>{

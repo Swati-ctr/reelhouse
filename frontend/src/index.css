@@ -77,3 +77,24 @@ input[type="checkbox"] { width: auto; }
 .toggle { display: flex; gap: 8px; margin-bottom: 14px; }
 .toggle button { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 14px; }
 .toggle button.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+.recommendation-card {
+  text-align: center;
+}
+
+.recommendation-card img {
+  width: 100%;
+  max-width: 180px;
+  height: 270px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.recommendation-card h3 {
+  margin-top: 10px;
+}
+.recommendations-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}

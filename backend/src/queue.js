@@ -12,26 +12,51 @@ export async function startQueue() {
   await boss.start()
   
 
+  await boss.createQueue("analyze-review-failed");
+
   await boss.createQueue("analyze-review")
   await boss.createQueue("summarize-title");
+
   await boss.work("summarize-title", async (jobs) => {
   for (const job of jobs) {
     await summarizeTitle(job.data.titleId);
   }
+  
+});
+
+await boss.work("analyze-review-failed", async (jobs) => {
+
+    for (const job of jobs) {
+
+        const reviewId = job.data.reviewId;
+
+        await pool.query(
+            `UPDATE reviews
+             SET ai_status = 'failed',
+                 moderation_status = 'pending'
+             WHERE id = $1`,
+            [reviewId]
+        );
+
+        console.log("Review permanently failed:", reviewId);
+    }
 });
 
   await boss.updateQueue("analyze-review", {
     retryLimit: 3,
     retryDelay: 10,
-    retryBackoff: true
+    retryBackoff: true,
+    deadLetter: "analyze-review-failed"
 });
+
 
 
 
    await boss.work("analyze-review", async (jobs) => {
          for (const job of jobs ){
         console.log("Worker received:", job.data.reviewId);
-await analyzeReview(job.data.reviewId);
+
+        await analyzeReview(job.data.reviewId);
 const result = await pool.query(
   "SELECT title_id FROM reviews WHERE id = $1",
   [job.data.reviewId]
@@ -48,5 +73,5 @@ if (result.rows.length > 0) {
 
 
 export function enqueueAnalysis(reviewId) {
-  return  boss.send("analyze-review", { reviewId })
+    return boss.send("analyze-review", { reviewId });
 }

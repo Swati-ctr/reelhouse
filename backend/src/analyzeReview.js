@@ -1,5 +1,6 @@
 import Groq from "groq-sdk";
 import pool from "./db.js";
+import { generateEmbedding } from "./embeddings.js";
 
 const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY
@@ -75,21 +76,35 @@ await pool.query(
   `UPDATE reviews
      SET is_spoiler = $1,
          is_toxic = $2,
-         ai_status = 'done'
+         ai_status = 'done',
+         moderation_status = CASE
+         WHEN $2 = TRUE THEN 'hidden'
+         ELSE 'approved'
+         END
      WHERE id = $3`,
     [classification.spoiler, classification.toxic, reviewId]
 );
 
 console.log("Groq classification:", classification);
+if (!classification.toxic && !classification.spoiler) {
+    try {
+        const embedding = await generateEmbedding(result.rows[0].review);
 
+        await pool.query(
+            `UPDATE reviews
+             SET embedding = $1
+             WHERE id = $2`,
+            [JSON.stringify(embedding), reviewId]
+        );
+
+        console.log("Embedding generated for review:", reviewId);
+
+    } catch (error) {
+        console.error("Embedding generation failed:", error.message);
+    }
+}
     }catch(err){
       console.error("analyzeReview failed:", err.message);
-
-    await pool.query(
-        "UPDATE reviews SET ai_status = 'failed' WHERE id = $1",
-        [reviewId]
-    );
-
     throw err;
     }
 }

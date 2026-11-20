@@ -11,6 +11,7 @@ export default function TitlePage({ token }) {
 
   const [title, setTitle] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [revealedSpoilers, setRevealedSpoilers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -24,6 +25,8 @@ export default function TitlePage({ token }) {
   const [anonymous, setAnonymous] = useState(false);
   const [formError, setFormError] = useState("");
   const [posting, setPosting] = useState(false);
+  const [retryingReview, setRetryingReview] = useState(null);
+
 
   async function loadTitle() {
     try {
@@ -37,6 +40,22 @@ export default function TitlePage({ token }) {
       setLoading(false);
     }
   }
+
+  async function handleRetry(reviewId) {
+  setRetryingReview(reviewId);
+
+  try {
+    await api(`/reviews/${reviewId}/retry`, {
+      method: "POST"
+    });
+
+    await loadTitle();
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setRetryingReview(null);
+  }
+}
 
   useEffect(() => {
     setLoading(true);
@@ -248,8 +267,47 @@ export default function TitlePage({ token }) {
           Posted: {new Date(r.created_at).toLocaleString()}
            </p>
         )}
+        <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+    {r.ai_status === "failed"
+        ? "❌ AI analysis failed"
+        : r.moderation_status === "pending"
+        ? "⏳ AI analysis pending"
+        : r.moderation_status === "approved"
+        ? "✅ Approved"
+        : r.moderation_status === "hidden"
+        ? "🚫 Hidden by moderation"
+        : ""}
+</p>
 
-          {r.review && <p>{r.review}</p>}
+      {r.ai_status === "failed" && (
+  <button
+    className="btn"
+    onClick={() => handleRetry(r.id)}
+    disabled={retryingReview === r.id}
+  >
+    {retryingReview === r.id
+      ? "Retrying..."
+      : "Retry AI Analysis"}
+  </button>
+)}
+
+          {r.review && (
+  r.is_spoiler && !revealedSpoilers.includes(r.id) ? (
+    <div>
+      <p className="muted">⚠️ This review contains spoilers.</p>
+      <button
+        className="btn"
+        onClick={() =>
+          setRevealedSpoilers([...revealedSpoilers, r.id])
+        }
+      >
+        Reveal spoiler
+      </button>
+    </div>
+  ) : (
+    <p>{r.review}</p>
+  )
+)}
 
         </div>
       ))}

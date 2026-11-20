@@ -6,15 +6,21 @@ import Poster from "../components/Poster.jsx";
 export default function Home({ token }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
+  const [reviewQuery, setReviewQuery] = useState("");
+  const [reviewResults, setReviewResults] = useState([]);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState(""); 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
-  const [mode, setMode] = useState("movie");
+  const [mode, setMode] = useState(
+  () => sessionStorage.getItem("searchMode") || "movie");
   const navigate = useNavigate();
   const [showPrompt, setShowPrompt] = useState(false);
 
   function switchMode(newMode) {
     setMode(newMode);
+    sessionStorage.setItem("searchMode", newMode);
     setResults([]);
     setSearched(false);
     setError("");
@@ -44,6 +50,28 @@ export default function Home({ token }) {
       setLoading(false);
     }
   }
+
+  async function handleReviewSearch(e) {
+  e.preventDefault();
+
+  if (!reviewQuery.trim()) return;
+
+  setReviewLoading(true);
+  setReviewError("");
+  setReviewResults([]);
+
+  try {
+    const data = await api(
+  `/search?q=${encodeURIComponent(reviewQuery.trim())}`
+);
+
+    setReviewResults(data.results);
+  } catch (err) {
+    setReviewError(err.message);
+  } finally {
+    setReviewLoading(false);
+  }
+}
 
   async function openTitle(title) {
     if (!token) return setShowPrompt(true);
@@ -137,6 +165,43 @@ export default function Home({ token }) {
           </div>
         ))}
       </div>
+
+      <section>
+  <h2>Discover through reviews</h2>
+  <p className="muted">
+    Find reviews by describing how you want a movie to make you feel.
+  </p>
+
+  <form className="search" onSubmit={handleReviewSearch}>
+    <input
+      placeholder="e.g. Movies that made me cry..."
+      value={reviewQuery}
+      onChange={(e) => setReviewQuery(e.target.value)}
+    />
+
+    <button className="btn" type="submit">
+      Search Reviews
+    </button>
+  </form>
+
+  {reviewLoading && (
+    <p className="center muted">Finding matching reviews...</p>
+  )}
+
+  {reviewError && (
+    <p className="error center">{reviewError}</p>
+  )}
+
+  <div>
+    {reviewResults.map((review) => (
+      <div className="card" key={review.id}>
+        <h3>{review.name}</h3>
+        <p>{review.review}</p>
+        <p className="muted">Rating: {review.rating}/5</p>
+      </div>
+    ))}
+  </div>
+</section>
 
       {showPrompt && (
         <div
