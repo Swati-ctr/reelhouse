@@ -6,12 +6,13 @@ import Poster from "../components/Poster.jsx";
 export default function Home({ token }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
-  const [reviewQuery, setReviewQuery] = useState("");
-  const [reviewResults, setReviewResults] = useState([]);
-  const [reviewLoading, setReviewLoading] = useState(false);
-  const [reviewError, setReviewError] = useState(""); 
-  const [loading, setLoading] = useState(false);
+   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [tasteQuery, setTasteQuery] = useState("");
+  const [tasteResults, setTasteResults] = useState([]);
+  const [tasteSearched, setTasteSearched] = useState(false);
+  const [tasteLoading, setTasteLoading] = useState(false);
+  const [tasteError, setTasteError] = useState("");
   const [searched, setSearched] = useState(false);
   const [mode, setMode] = useState(
   () => sessionStorage.getItem("searchMode") || "movie");
@@ -19,12 +20,20 @@ export default function Home({ token }) {
   const [showPrompt, setShowPrompt] = useState(false);
 
   function switchMode(newMode) {
-    setMode(newMode);
-    sessionStorage.setItem("searchMode", newMode);
-    setResults([]);
-    setSearched(false);
-    setError("");
-  }
+  setMode(newMode);
+  sessionStorage.setItem("searchMode", newMode);
+
+
+  setResults([]);
+  setSearched(false);
+  setError("");
+
+
+  setTasteQuery("");
+  setTasteResults([]);
+  setTasteSearched(false);
+  setTasteError("");
+}
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -51,27 +60,29 @@ export default function Home({ token }) {
     }
   }
 
-  async function handleReviewSearch(e) {
+  async function handleTasteSearch(e) {
   e.preventDefault();
 
-  if (!reviewQuery.trim()) return;
-
-  setReviewLoading(true);
-  setReviewError("");
-  setReviewResults([]);
+  setTasteLoading(true);
+  setTasteError("");
+  setTasteSearched(false);
 
   try {
     const data = await api(
-  `/search?q=${encodeURIComponent(reviewQuery.trim())}`
-);
+      `/search?q=${encodeURIComponent(tasteQuery)}&type=${mode}`
+    );
 
-    setReviewResults(data.results);
+    setTasteResults(data.results);
+    setTasteSearched(true);
+
   } catch (err) {
-    setReviewError(err.message);
+    setTasteError(err.message);
   } finally {
-    setReviewLoading(false);
+    setTasteLoading(false);
   }
 }
+
+
 
   async function openTitle(title) {
     if (!token) return setShowPrompt(true);
@@ -117,9 +128,13 @@ export default function Home({ token }) {
 
       <form className="search" onSubmit={handleSearch}>
         <input
-          placeholder={`Search for ${mode === "movie" ? "a movie" : "an album"}...`}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+         placeholder={
+          mode === "movie"
+          ? "Find movies by story, mood or theme..."
+          : "Find albums by genre or artist..."
+}
+         value={query}
+         onChange={(e) => setQuery(e.target.value)}
         />
         <button className="btn">Search</button>
       </form>
@@ -166,42 +181,75 @@ export default function Home({ token }) {
         ))}
       </div>
 
-      <section>
-  <h2>Discover through reviews</h2>
-  <p className="muted">
-    Find reviews by describing how you want a movie to make you feel.
+
+<section>
+  <h2>Discover through Taste</h2>
+
+  <p>
+      Find movies and music albums based on the things you enjoy.
   </p>
 
-  <form className="search" onSubmit={handleReviewSearch}>
+  <form className="search" onSubmit={handleTasteSearch}>
     <input
-      placeholder="e.g. Movies that made me cry..."
-      value={reviewQuery}
-      onChange={(e) => setReviewQuery(e.target.value)}
+      placeholder={
+        mode === "movie"
+          ? "Try: feel-good romantic movies..."
+          : "Try: Taylor Swift pop albums..."
+      }
+      value={tasteQuery}
+      onChange={(e) => setTasteQuery(e.target.value)}
     />
 
-    <button className="btn" type="submit">
-      Search Reviews
+    <button className="btn" type="submit" disabled={tasteLoading}>
+      {tasteLoading ? "Searching..." : "Discover"}
     </button>
   </form>
 
-  {reviewLoading && (
-    <p className="center muted">Finding matching reviews...</p>
+  {tasteError && (
+    <p className="error center">{tasteError}</p>
   )}
 
-  {reviewError && (
-    <p className="error center">{reviewError}</p>
+  {tasteLoading && (
+    <p className="center muted">Discovering...</p>
   )}
 
-  <div>
-    {reviewResults.map((review) => (
-      <div className="card" key={review.id}>
-        <h3>{review.name}</h3>
-        <p>{review.review}</p>
-        <p className="muted">Rating: {review.rating}/5</p>
+  {!tasteLoading && tasteSearched && tasteResults.length === 0 && (
+    <p className="center muted">No matching results found. Try another search.</p>
+  )}
+
+  <div className="grid">
+    {tasteResults.map((item) => (
+      <div className="poster-card" key={item.id}>
+        <Poster src={item.poster_url} alt={item.name} />
+
+        <div className="poster-info">
+          <h4>{item.name}</h4>
+
+          <span className="muted">{item.year || "—"}</span>
+
+          {mode === "movie" ? (
+            <>
+              <p>Rating: {Number(item.total_reviews) > 0
+                ? `${Number(item.average_rating).toFixed(1)}/5`
+                : "Not rated yet"}</p>
+              <span className="muted">
+                {item.total_reviews} reviews
+              </span>
+            </>
+          ) : (
+            <>
+              <p>{item.artist}</p>
+              <span className="muted">
+                {item.genres?.join(", ") || "Genre unavailable"}
+              </span>
+            </>
+          )}
+        </div>
       </div>
     ))}
   </div>
 </section>
+
 
       {showPrompt && (
         <div

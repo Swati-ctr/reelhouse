@@ -5,19 +5,28 @@ import { generateEmbedding } from "./embeddings.js";
 async function backfillEmbeddings() {
   try {
     const result = await pool.query(`
-      SELECT id, review
-      FROM reviews
-      WHERE embedding IS NULL
-        AND is_toxic IS NOT TRUE
-        AND is_spoiler IS NOT TRUE
-        AND review IS NOT NULL
-        AND TRIM(review) <> ''
+      SELECT
+        r.id,
+        r.review,
+        t.name
+    FROM reviews r
+    JOIN titles t ON r.title_id = t.id
+    WHERE r.moderation_status = 'approved'
+      AND r.is_toxic IS NOT TRUE
+      AND r.is_spoiler IS NOT TRUE
+      AND r.review IS NOT NULL
+      AND TRIM(r.review) <> ''
     `);
 
     console.log(`Found ${result.rows.length} reviews to process`);
 
     for (const row of result.rows) {
-  const embedding = await generateEmbedding(row.review);
+  const text = `
+    Title: ${row.name}
+    Review: ${row.review}
+`;
+
+const embedding = await generateEmbedding(text);
 
   await pool.query(
     `UPDATE reviews

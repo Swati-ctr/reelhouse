@@ -8,7 +8,10 @@ const groq = new Groq({
 
 export async function analyzeReview(reviewId) {
     const result = await pool.query(
-        "SELECT review FROM reviews WHERE id = $1",
+       `SELECT reviews.review, titles.name
+ FROM reviews
+ JOIN titles ON reviews.title_id = titles.id
+ WHERE reviews.id = $1`,
         [reviewId]
     );
 
@@ -88,7 +91,12 @@ await pool.query(
 console.log("Groq classification:", classification);
 if (!classification.toxic && !classification.spoiler) {
     try {
-        const embedding = await generateEmbedding(result.rows[0].review);
+       const text = `
+    Title: ${result.rows[0].name}
+    Review: ${result.rows[0].review}
+`;
+
+       const embedding = await generateEmbedding(text);
 
         await pool.query(
             `UPDATE reviews

@@ -205,7 +205,7 @@ router.post("/import/album", requireAuth, async (req, res) => {
     const artist = album["artist-credit"]?.[0]?.name ?? null;
     const genres = album.tags
        ? album.tags
-      .filter((tag) => tag.count >= 1)
+      .filter((tag) => tag.count >= 2)
       .map((tag) => tag.name)
        : [];
     const year = album["first-release-date"]
