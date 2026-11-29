@@ -1,6 +1,7 @@
 import Groq from "groq-sdk";
 import pool from "./db.js";
 import { generateEmbedding } from "./embeddings.js";
+import { clearTasteSearchCache } from "./redis.js";
 
 const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY
@@ -110,9 +111,12 @@ if (!classification.toxic && !classification.spoiler) {
     } catch (error) {
         console.error("Embedding generation failed:", error.message);
     }
-}
-    }catch(err){
+    }
+
+    await clearTasteSearchCache();
+
+    } catch(err) {
       console.error("analyzeReview failed:", err.message);
-    throw err;
+      throw err;
     }
 }

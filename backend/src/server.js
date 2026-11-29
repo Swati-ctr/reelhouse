@@ -13,7 +13,7 @@ import threadsRouter from "./routes/threads.js";
 import { enqueueAnalysis } from "./queue.js";
 import searchRouter from "./routes/search.js";
 import recommendationsRouter from "./routes/recommendations.js";
-
+import { connectRedis, clearTasteSearchCache } from "./redis.js";
 
 const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));
@@ -83,6 +83,8 @@ app.post("/reviews",requireAuth,async(req,res) => {
             review ?? null,
             is_anonymous ?? false]
         );
+
+        await clearTasteSearchCache();
         enqueueAnalysis(result.rows[0].id).catch(console.error);
 
         res.status(201).json(result.rows[0]);
@@ -123,6 +125,8 @@ app.post("/reviews/:id/retry", requireAuth, async (req, res) => {
             });
         }
 
+        await clearTasteSearchCache();
+
         await enqueueAnalysis(id);
 
         res.json({
@@ -140,78 +144,78 @@ app.post("/reviews/:id/retry", requireAuth, async (req, res) => {
 
 
 
-app.patch("/reviews/:id",async(req,res)=>{
-    try{
+app.patch("/reviews/:id", requireAuth, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const rating = req.body.rating;
 
-    const id = Number(req.params.id);
-    const rating = req.body.rating;
-
-    if(!Number.isInteger(id) || id <1 ){
-        return res.status(400).json({error:"Invalid ID"});
-    }
-
-    if(!Number.isInteger(rating) || rating<1 || rating > 5){
-        return res.status(400).json({error:"Invalid Rating"});
-    }
-    const result = await pool.query(
-       `UPDATE reviews 
-        SET rating = $1
-        WHERE  id = $2
-        RETURNING *`,
-        [rating,id]
-     );
-
-     if (result.rows.length === 0) {
-            return res.status(404).json({
-                error: "Review not found"
-            });
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ error: "Invalid ID" });
         }
 
-    res.status(200).json(result.rows[0]);
-    }catch(error){
-        console.error(error);
-        res.status(500).json({error:"databsae failed"
-
-        });
-    }
- 
-
-});
-
-app.delete("/reviews/:id",async(req,res)=>{
-
-    try{
-
-        const id = Number(req.params.id);
-
-        if(!Number.isInteger(id) || id <1 ){
-        return res.status(400).json({error:"Invalid ID"});
-    }
-
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            return res.status(400).json({ error: "Invalid Rating" });
+        }
 
         const result = await pool.query(
-            `DELETE FROM reviews 
-            WHERE id = $1 
-            RETURNING *`,
-            [id]
+            `UPDATE reviews
+             SET rating = $1
+             WHERE id = $2 AND user_id = $3
+             RETURNING *`,
+            [rating, id, req.userId]
         );
 
-            if (result.rows.length === 0) {
+        if (result.rows.length === 0) {
             return res.status(404).json({
                 error: "Review not found"
             });
         }
-            res.status(200).json(result.rows[0]);
 
+        await clearTasteSearchCache();
 
-    }catch(error){
-        console.log(error);
-        res.status(500).json({error:"failed delete"});
+        res.status(200).json(result.rows[0]);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Database failed" });
     }
-})
+});
+
+
+app.delete("/reviews/:id", requireAuth, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ error: "Invalid ID" });
+        }
+
+        const result = await pool.query(
+            `DELETE FROM reviews
+             WHERE id = $1 AND user_id = $2
+             RETURNING *`,
+            [id, req.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Review not found"
+            });
+        }
+
+        await clearTasteSearchCache();
+
+        res.status(200).json(result.rows[0]);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Failed to delete review" });
+    }
+});
 
 
 
+await connectRedis();
 
 startQueue()
     .then(() => {

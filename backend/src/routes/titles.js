@@ -2,75 +2,84 @@ import express from "express";
 import pool from "../db.js";
 import optionalAuth from "../middleware/optionalAuth.js";
 import requireAuth from "../middleware/requireAuth.js";
+import redisClient from "../redis.js";
 
 const router = express.Router();
 
 router.get("/search", async (req, res) => {
   try {
+    const q = req.query.q;
 
-        const q = req.query.q;
-
-        if (
-            typeof q !== "string" ||
-            q.trim() === ""
-        ) {
-           return res.status(400).json({
-           error: "search query is required"
-        });
+    if (typeof q !== "string" || q.trim() === "") {
+      return res.status(400).json({
+        error: "search query is required",
+      });
     }
 
-        
+    const cacheKey = `titles:movie:${q.trim().toLowerCase()}`;
+
+    const cachedResults = await redisClient.get(cacheKey);
+
+    if (cachedResults) {
+      return res.json(JSON.parse(cachedResults));
+    }
+
     const url = `https://api.themoviedb.org/3/search/movie?api_key=${process.env.TMDB_API_KEY}&query=${encodeURIComponent(q)}`;
 
-         const response = await fetch(url);
-         if (!response.ok){
-            return res.status(502).json({ error:"TMDB failed"});
-            
-         }
+    const response = await fetch(url);
+    if (!response.ok) {
+      return res.status(502).json({ error: "TMDB failed" });
+    }
 
-         const data = await response.json();
+    const data = await response.json();
 
-         const movies =data.results.map((m) =>({
-            external_id:String(m.id),
-            name:m.title,
-            year:m.release_date
-            ?Number(m.release_date.slice(0, 4))
-            : null,
-            poster_url: m.poster_path
-             ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
-             : null,
-            } ));
+    const movies = data.results.map((m) => ({
+      external_id: String(m.id),
+      name: m.title,
+      year: m.release_date ? Number(m.release_date.slice(0, 4)) : null,
+      poster_url: m.poster_path
+        ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
+        : null,
+    }));
 
+    await redisClient.setEx(cacheKey, 600, JSON.stringify(movies));
 
-         return res.json(movies);
-           } catch (error) {
-            console.error(error);
-           res.status(500).json({ error: "Internal server error" });
-            }
-           });
+    return res.json(movies);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 
-           router.get("/search/albums", async (req, res) => {
+router.get("/search/albums", async (req, res) => {
   try {
     const q = req.query.q;
 
     if (typeof q !== "string" || q.trim() === "") {
       return res.status(400).json({
-        error: "search query is required"
+        error: "search query is required",
       });
     }
 
-    const url =
-      `https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(q)}&fmt=json&limit=12`;
+    const cacheKey = `titles:album:${q.trim().toLowerCase()}`;
+
+    const cachedResults = await redisClient.get(cacheKey);
+
+    if (cachedResults) {
+      return res.json(JSON.parse(cachedResults));
+    }
+
+    const url = `https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(q)}&fmt=json&limit=12`;
 
     const response = await fetch(url, {
       headers: {
-        "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`
-      }
+        "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`,
+      },
     });
 
     if (!response.ok) {
       return res.status(502).json({
-        error: "MusicBrainz failed"
+        error: "MusicBrainz failed",
       });
     }
 
@@ -83,62 +92,56 @@ router.get("/search", async (req, res) => {
         ? Number(g["first-release-date"].slice(0, 4))
         : null,
       artist: g["artist-credit"]?.[0]?.name,
-      poster_url:
-        `https://coverartarchive.org/release-group/${g.id}/front-250`
+      poster_url: `https://coverartarchive.org/release-group/${g.id}/front-250`,
     }));
 
-    return res.json(albums);
+   await redisClient.setEx(cacheKey, 600, JSON.stringify(albums));
+
+   return res.json(albums);
   } catch (error) {
     console.error(error);
     return res.status(502).json({
-      error: "MusicBrainz request failed"
+      error: "MusicBrainz request failed",
     });
   }
 });
 
-   router.post("/import", requireAuth, async (req, res) => {
+router.post("/import", requireAuth, async (req, res) => {
   try {
     const { external_id } = req.body;
 
-    if (
-      typeof external_id !== "string" ||
-      external_id.trim() === ""
-    ) {
+    if (typeof external_id !== "string" || external_id.trim() === "") {
       return res.status(400).json({
-        error: "external_id is required"
+        error: "external_id is required",
       });
     }
 
-        const response = await fetch(
-        `https://api.themoviedb.org/3/movie/${encodeURIComponent(external_id)}?api_key=${process.env.TMDB_API_KEY}`
-        );
+    const response = await fetch(
+      `https://api.themoviedb.org/3/movie/${encodeURIComponent(external_id)}?api_key=${process.env.TMDB_API_KEY}`,
+    );
 
-        if (response.status === 404) {
-         return res.status(404).json({
-         error: "Movie not found"
-         });
-        }
+    if (response.status === 404) {
+      return res.status(404).json({
+        error: "Movie not found",
+      });
+    }
 
-         if (!response.ok) {
-         return res.status(502).json({
-         error: "TMDB failed"
-          }); 
-        }
+    if (!response.ok) {
+      return res.status(502).json({
+        error: "TMDB failed",
+      });
+    }
 
-        const m = await response.json();
+    const m = await response.json();
 
     const name = m.title;
-    const year = m.release_date
-      ? Number(m.release_date.slice(0, 4))
-      : null;
+    const year = m.release_date ? Number(m.release_date.slice(0, 4)) : null;
     const poster_url = m.poster_path
       ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
       : null;
-      const overview = m.overview || null;
+    const overview = m.overview || null;
 
-    const genres = m.genres
-      ? m.genres.map((g) => g.name)
-      : [];
+    const genres = m.genres ? m.genres.map((g) => g.name) : [];
 
     const result = await pool.query(
       `INSERT INTO titles
@@ -152,29 +155,25 @@ router.get("/search", async (req, res) => {
        overview = EXCLUDED.overview,
        genres = EXCLUDED.genres
        RETURNING *`,
-      [String(m.id), name, year, poster_url, overview, genres]
+      [String(m.id), name, year, poster_url, overview, genres],
     );
 
     return res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error(error);
     return res.status(500).json({
-      error: "Internal server error"
+      error: "Internal server error",
     });
   }
 });
-
 
 router.post("/import/album", requireAuth, async (req, res) => {
   try {
     const { external_id } = req.body;
 
-    if (
-      typeof external_id !== "string" ||
-      external_id.trim() === ""
-    ) {
+    if (typeof external_id !== "string" || external_id.trim() === "") {
       return res.status(400).json({
-        error: "external_id is required"
+        error: "external_id is required",
       });
     }
 
@@ -182,20 +181,20 @@ router.post("/import/album", requireAuth, async (req, res) => {
       `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(external_id)}?inc=artists+tags&fmt=json`,
       {
         headers: {
-          "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`
-        }
-      }
+          "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`,
+        },
+      },
     );
 
     if (response.status === 404) {
       return res.status(404).json({
-        error: "Album not found"
+        error: "Album not found",
       });
     }
 
     if (!response.ok) {
       return res.status(502).json({
-        error: "MusicBrainz failed"
+        error: "MusicBrainz failed",
       });
     }
 
@@ -204,15 +203,12 @@ router.post("/import/album", requireAuth, async (req, res) => {
     const name = album.title;
     const artist = album["artist-credit"]?.[0]?.name ?? null;
     const genres = album.tags
-       ? album.tags
-      .filter((tag) => tag.count >= 2)
-      .map((tag) => tag.name)
-       : [];
+      ? album.tags.filter((tag) => tag.count >= 2).map((tag) => tag.name)
+      : [];
     const year = album["first-release-date"]
       ? Number(album["first-release-date"].slice(0, 4))
       : null;
-    const poster_url =
-      `https://coverartarchive.org/release-group/${album.id}/front-250`;
+    const poster_url = `https://coverartarchive.org/release-group/${album.id}/front-250`;
 
     const result = await pool.query(
       `INSERT INTO titles (external_id, type, name, year, poster_url, artist,genres)
@@ -225,32 +221,29 @@ router.post("/import/album", requireAuth, async (req, res) => {
          artist = EXCLUDED.artist,
          genres = EXCLUDED.genres
        RETURNING *`,
-      [album.id, name, year, poster_url, artist,genres]
+      [album.id, name, year, poster_url, artist, genres],
     );
 
     return res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error(error);
     return res.status(500).json({
-      error: "Internal server error"
+      error: "Internal server error",
     });
   }
 });
 
-
-
-   router.get("/:id",optionalAuth, async (req, res) => {
+router.get("/:id", optionalAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
-    const titleResult = await pool.query(
-      "SELECT * FROM titles WHERE id = $1",
-      [id]
-    );
+    const titleResult = await pool.query("SELECT * FROM titles WHERE id = $1", [
+      id,
+    ]);
 
     if (titleResult.rows.length === 0) {
       return res.status(404).json({
-        error: "Title not found"
+        error: "Title not found",
       });
     }
 
@@ -278,17 +271,17 @@ AND (
     OR reviews.user_id = $2
 )
 ORDER BY reviews.created_at DESC`,
-      [id, req.userId ?? null]
+      [id, req.userId ?? null],
     );
 
     return res.json({
       ...titleResult.rows[0],
-      reviews: reviewsResult.rows
+      reviews: reviewsResult.rows,
     });
   } catch (error) {
     console.error(error);
     return res.status(500).json({
-      error: "Internal server error"
+      error: "Internal server error",
     });
   }
 });

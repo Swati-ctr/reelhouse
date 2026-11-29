@@ -2,7 +2,7 @@ import express from "express";
 import pool from "../db.js";
 import Groq from "groq-sdk";
 import { generateEmbedding } from "../embeddings.js";
-
+import redisClient from "../redis.js";
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY
@@ -26,6 +26,14 @@ router.get("/", async (req, res) => {
         error: "Invalid search type"
       });
     }
+
+    const cacheKey = `taste:${type}:${query.trim().toLowerCase()}`;
+
+    const cachedResults = await redisClient.get(cacheKey);
+
+    if (cachedResults) {
+    return res.json(JSON.parse(cachedResults));
+}
 
     const embedding = await generateEmbedding(query.trim());
 
@@ -87,11 +95,15 @@ router.get("/", async (req, res) => {
 );
     }
 
-    res.json({
-      query: query.trim(),
-      type,
-      results: result.rows
-    });
+    const response = {
+  query: query.trim(),
+  type,
+  results: result.rows
+};
+
+await redisClient.setEx(cacheKey, 300, JSON.stringify(response));
+
+return res.json(response);
 
   } catch (error) {
     console.error("Taste search failed:", error);
