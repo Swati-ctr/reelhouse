@@ -16,8 +16,12 @@ import recommendationsRouter from "./routes/recommendations.js";
 import { connectRedis, clearTasteSearchCache } from "./redis.js";
 
 const app = express();
-app.use(cors({ origin: "http://localhost:5173" }));
-app.use(express.json());
+app.use(cors({
+    origin: [
+        "http://localhost:5173",
+        "https://reelhouse-sooty.vercel.app"
+    ]
+}));app.use(express.json());
 app.use("/users",usersRouter);
 app.use("/lists", listsRouter);
 app.use("/titles", titlesRouter);
@@ -219,7 +223,7 @@ await connectRedis();
 
 startQueue()
     .then(() => {
-        app.listen(3000, () => {
+        app.listen(process.env.PORT ||3000, () => {
             console.log("server started");
         });
     })
