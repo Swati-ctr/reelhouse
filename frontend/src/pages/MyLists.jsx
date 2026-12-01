@@ -11,6 +11,7 @@ export default function MyLists() {
   const [listName, setListName] = useState("");
   const [listDescription, setListDescription] = useState("");
   const [creating, setCreating] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     async function loadLists() {
@@ -52,6 +53,28 @@ export default function MyLists() {
         setError(err.message);
     } finally {
         setCreating(false);
+    }
+}
+      async function handleDeleteList(id, name) {
+    const confirmed = window.confirm(
+        `Are you sure you want to delete "${name}"?`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(id);
+    setError("");
+
+    try {
+        await api(`/lists/${id}`, {
+            method: "DELETE"
+        });
+
+        setLists((prev) => prev.filter((list) => list.id !== id));
+    } catch (err) {
+        setError(err.message);
+    } finally {
+        setDeletingId(null);
     }
 }
 
@@ -109,21 +132,30 @@ return (
         {lists.length === 0 ? (
             <p className="muted">You haven't created any lists yet.</p>
         ) : (
-            <div className="grid">
-                {lists.map((list) => (
-                    <Link
-                        to={`/lists/${list.id}`}
-                        key={list.id}
-                        className="card"
-                        style={{ color: "inherit", textDecoration: "none" }}
-                    >
-                        <h3>{list.name}</h3>
-                        <p className="muted">
-                            {list.description || "No description"}
-                        </p>
-                    </Link>
-                ))}
-            </div>
+           <div className="grid">
+    {lists.map((list) => (
+        <div className="card" key={list.id}>
+            <Link
+                to={`/lists/${list.id}`}
+                style={{ color: "inherit", textDecoration: "none" }}
+            >
+                <h3>{list.name}</h3>
+                <p className="muted">
+                    {list.description || "No description"}
+                </p>
+            </Link>
+
+            <button
+                className="btn"
+                type="button"
+                disabled={deletingId === list.id}
+                onClick={() => handleDeleteList(list.id, list.name)}
+            >
+                {deletingId === list.id ? "Deleting..." : "Delete List"}
+            </button>
+        </div>
+    ))}
+</div>
         )}
     </div>
 );

@@ -1,6 +1,7 @@
 import express from "express";
 import pool from "../db.js";
 import requireAuth from "../middleware/requireAuth.js";
+import optionalAuth from "../middleware/optionalAuth.js";
 
 const router = express.Router();
 
@@ -120,29 +121,32 @@ router.delete("/:id", requireAuth, async (req, res) => {
   }
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id",optionalAuth, async (req, res) => {
   const { id } = req.params;
 
   try {
     const result = await pool.query(
-      `SELECT
-         l.id AS list_id,
-         l.name AS list_name,
-         l.description,
-         l.created_at,
-         t.id AS title_id,
-         t.name AS title_name,
-         t.type AS title_type,
-         t.year,
-         t.poster_url,
-         li.added_at
-       FROM lists l
-       LEFT JOIN list_items li ON li.list_id = l.id
-       LEFT JOIN titles t ON t.id = li.title_id
-       WHERE l.id = $1
-       ORDER BY li.added_at DESC`,
-      [id]
-    );
+  `SELECT
+     l.id AS list_id,
+     l.name AS list_name,
+     l.description,
+     l.created_at,
+     t.id AS title_id,
+     t.name AS title_name,
+     t.type AS title_type,
+     t.year,
+     t.poster_url,
+     li.added_at,
+     (wm.title_id IS NOT NULL) AS is_watched
+   FROM lists l
+   LEFT JOIN list_items li ON li.list_id = l.id
+   LEFT JOIN titles t ON t.id = li.title_id
+   LEFT JOIN watched_movies wm
+     ON wm.title_id = t.id AND wm.user_id = $2
+   WHERE l.id = $1
+   ORDER BY li.added_at DESC`,
+  [id, req.userId || null]
+);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "List not found" });
@@ -161,7 +165,8 @@ router.get("/:id", async (req, res) => {
           type: row.title_type,
           year: row.year,
           poster_url: row.poster_url,
-          added_at: row.added_at
+          added_at: row.added_at,
+          is_watched: row.is_watched
         }))
     };
 
