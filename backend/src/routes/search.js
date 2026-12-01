@@ -5,10 +5,9 @@ import { generateEmbedding } from "../embeddings.js";
 import redisClient from "../redis.js";
 
 const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY
+  apiKey: process.env.GROQ_API_KEY,
 });
 const router = express.Router();
-
 
 router.get("/", async (req, res) => {
   try {
@@ -17,13 +16,13 @@ router.get("/", async (req, res) => {
 
     if (!query || typeof query !== "string" || !query.trim()) {
       return res.status(400).json({
-        error: "Search query is required"
+        error: "Search query is required",
       });
     }
 
     if (!["movie", "album"].includes(type)) {
       return res.status(400).json({
-        error: "Invalid search type"
+        error: "Invalid search type",
       });
     }
 
@@ -32,8 +31,8 @@ router.get("/", async (req, res) => {
     const cachedResults = await redisClient.get(cacheKey);
 
     if (cachedResults) {
-    return res.json(JSON.parse(cachedResults));
-}
+      return res.json(JSON.parse(cachedResults));
+    }
 
     const embedding = await generateEmbedding(query.trim());
 
@@ -42,9 +41,8 @@ router.get("/", async (req, res) => {
     let result;
 
     if (type === "movie") {
-
       result = await pool.query(
-  `
+        `
   SELECT
       t.id,
       t.name,
@@ -69,13 +67,11 @@ router.get("/", async (req, res) => {
       COALESCE(AVG(r.rating), 0) DESC
       LIMIT 5
        `,
-      [JSON.stringify(embedding)]
+        [JSON.stringify(embedding)],
       );
-
-      } else {
-
+    } else {
       result = await pool.query(
-  `
+        `
       SELECT
       t.id,
       t.name,
@@ -91,29 +87,27 @@ router.get("/", async (req, res) => {
       ORDER BY t.metadata_embedding <=> $1::vector
       LIMIT 20
       `,
-     [JSON.stringify(embedding)]
-);
+        [JSON.stringify(embedding)],
+      );
     }
 
     const response = {
-  query: query.trim(),
-  type,
-  results: result.rows
-};
+      query: query.trim(),
+      type,
+      results: result.rows,
+    };
 
-await redisClient.setEx(cacheKey, 300, JSON.stringify(response));
+    await redisClient.setEx(cacheKey, 300, JSON.stringify(response));
 
-return res.json(response);
-
+    return res.json(response);
   } catch (error) {
     console.error("Taste search failed:", error);
 
     res.status(500).json({
-      error: "Search failed"
+      error: "Search failed",
     });
   }
 });
-
 
 router.post("/ask", async (req, res) => {
   try {
@@ -121,33 +115,43 @@ router.post("/ask", async (req, res) => {
 
     if (!question || typeof question !== "string" || !question.trim()) {
       return res.status(400).json({
-        error: "Question is required"
+        error: "Question is required",
       });
     }
 
     const embedding = await generateEmbedding(question.trim());
 
-
     const titlesResult = await pool.query(
-    `SELECT id, name
-     FROM titles
-     WHERE POSITION(LOWER(name) IN LOWER($1)) > 0`,
-    [question]
-);
+      `SELECT id, name
+   FROM titles
+   WHERE
+     POSITION(LOWER(name) IN LOWER($1)) > 0
+     OR (
+       type = 'album'
+       AND artist IS NOT NULL
+       AND POSITION(LOWER(artist) IN LOWER($1)) > 0
+     )
+   ORDER BY
+     CASE
+       WHEN POSITION(LOWER(name) IN LOWER($1)) > 0 THEN 0
+       ELSE 1
+     END
+   LIMIT 1`,
+      [question],
+    );
 
+    if (titlesResult.rows.length === 0) {
+      return res.json({
+        answer:
+          "Sorry, I couldn't identify a movie or album title in your question.",
+        sources: [],
+      });
+    }
 
+    const matchedTitle = titlesResult.rows[0];
 
-if (titlesResult.rows.length === 0) {
-    return res.json({
-        answer: "Sorry, I couldn't identify a movie or album title in your question.",
-        sources: []
-    });
-}
-
-const matchedTitle = titlesResult.rows[0];
-
-const result = await pool.query(
-    `
+    const result = await pool.query(
+      `
     SELECT
         r.id,
         r.review,
@@ -163,73 +167,87 @@ const result = await pool.query(
       AND r.review IS NOT NULL
       AND TRIM(r.review) <> ''
       AND t.id = $2
-      AND r.embedding <=> $1::vector < 0.35
     ORDER BY r.embedding <=> $1::vector
     LIMIT 5
     `,
-    [JSON.stringify(embedding), matchedTitle.id]
-);
+      [JSON.stringify(embedding), matchedTitle.id],
+    );
 
-         const reviews = result.rows;
-
+    const reviews = result.rows;
+   
 
     if (reviews.length === 0) {
       return res.json({
         answer: "Sorry, I couldn't find any reviews to answer your question.",
-        sources: []
+        sources: [],
       });
     }
 
-    const context = reviews.map((review, index) => `
+    const context = reviews
+      .map(
+        (review, index) => `
       Review ${index + 1}
       Title: ${review.name}
       Rating: ${review.rating}/5
       Review: ${review.review}
-    `).join("\n\n");
-
+    `,
+      )
+      .join("\n\n");
 
     const relevanceCheck = await groq.chat.completions.create({
-    model: "openai/gpt-oss-20b",
-    messages: [
+      model: "openai/gpt-oss-20b",
+      messages: [
         {
-            role: "system",
-            content: `
-            You are a relevance checker.
+          role: "system",
+          content: `
+  You are a relevance checker.
 
-            Decide whether the provided reviews contain information
-            that can answer the user's question.
+  Decide whether the provided reviews contain information
+  that can help answer the user's question.
 
-            Return only YES or NO.
+  Return only YES or NO.
 
-            Return YES only if the reviews contain information
-            directly relevant to the question.
+  For general questions asking what people think about a movie
+  or album, consider both review text and ratings.
 
-            Return NO if the reviews do not discuss the requested topic.
-            `
+  Short, informal, or grammatically incorrect reviews can still
+  express meaningful opinions.
+
+  A review does not need to mention the title by name because
+  all provided reviews belong to the identified title.
+
+  Return YES if the reviews provide any useful opinions or
+  sentiment relevant to the question.
+
+  Return NO only if the reviews genuinely provide no useful
+  information to answer the question.
+`
         },
         {
-            role: "user",
-            content: `
+          role: "user",
+          content: `
             Question: ${question}
 
             Reviews:
-            ${reviews.map(r => r.review).join("\n")}
-            `
-        }
-    ],
-    temperature: 0
-});
-
-const isRelevant =
-    relevanceCheck.choices[0].message.content.trim().toUpperCase();
-
-if (isRelevant!=="YES") {
-    return res.json({
-        question,
-        answer: "Sorry, the available reviews don't contain enough information to answer that question.",
-        sources: []
+            ${context}
+            `,
+        },
+      ],
+      temperature: 0,
     });
-}
+
+    const isRelevant = relevanceCheck.choices[0].message.content
+      .trim()
+      .toUpperCase();
+
+    if (isRelevant !== "YES") {
+      return res.json({
+        question,
+        answer:
+          "Sorry, the available reviews don't contain enough information to answer that question.",
+        sources: [],
+      });
+    }
 
     const completion = await groq.chat.completions.create({
       model: "openai/gpt-oss-20b",
@@ -237,19 +255,56 @@ if (isRelevant!=="YES") {
         {
           role: "system",
           content: `
-            You are Reelhouse's review assistant.
+    You are Reelhouse's review assistant.
 
-            Answer questions using ONLY the provided reviews.
+    Answer the user's question using ONLY the provided reviews.
 
-            Do not use outside knowledge.
-            Do not claim that most viewers agree unless the reviews support that conclusion.
+    WRITING STYLE:
+    - Write like a person naturally explaining what viewers think about a movie or album.
+    - Use one well-written paragraph of approximately 3-5 sentences.
+    - Start directly with the overall impression.
+    - Connect positive and negative opinions naturally using words like
+      "however", "while", and "although".
+    - Mention specific things reviewers liked or disliked.
+    - Adapt the answer to the actual opinions in the reviews.
+    - If reviews are mostly positive, explain what people appreciate.
+    - If reviews are mixed, explain both sides.
+    - If reviews are mostly negative, explain the common criticisms.
+    - Never force a positive-negative structure if the reviews don't support it.
+    - Do not describe opinions as "one reviewer", "a single reviewer",
+      or "another reviewer".
+    - Do not narrate or count individual reviews.
+    - Do not use phrases like "widespread praise" unless clearly supported.
+    - Discuss opinions as themes emerging from the reviews.
+    - Do not force a balanced positive/negative answer.
+    - Avoid generic statements like "opinions are mixed" without explaining why.
+    - Never exaggerate the overall sentiment.
+    - Do not turn a small set of reviews into claims about all listeners.
+    -Do not mention the number as one user wrote this or that but just say a few 
+    people or just some or any word to describe a small number.
 
-            Do not invent opinions or facts.
-            If the reviews do not contain enough information
-            to answer the question, say so clearly.
+    STRICT FORMATTING:
+    - Plain text only.
+    - No headings or subheadings.
+    - No bullet points or numbered lists.
+    - No tables.
+    - No Markdown formatting.
+    - No HTML tags or line-break tags.
+    - No separate summary or conclusion.
+    - Do not repeat the same information.
 
-            Summarize different opinions fairly.
-          `
+    ACCURACY:
+    - Use only the provided reviews.
+    - Never invent opinions or facts.
+    - Do not exaggerate how many reviewers share an opinion.
+    - If the reviews provide limited information, make that clear.
+    - Correct spelling and grammar when paraphrasing review content.
+    - Never reproduce obvious typos or malformed sentences from reviews.
+    - Interpret the intended meaning of poorly written reviews when it is clear.
+    - Preserve the original sentiment and meaning when rewriting.
+    - If a review's meaning is unclear, do not guess or invent an interpretation.
+    - Use polished, natural English throughout the answer.
+  `,
         },
         {
           role: "user",
@@ -258,29 +313,25 @@ if (isRelevant!=="YES") {
 
             Retrieved reviews:
             ${context}
-          `
-        }
-      ]
+          `,
+        },
+      ],
     });
-
-
 
     const answer = completion.choices[0].message.content;
 
     res.json({
       question,
       answer,
-      sources: reviews
+      sources: reviews,
     });
-
   } catch (error) {
     console.error("Ask reviews failed:", error);
 
     res.status(500).json({
-      error: "Could not answer your question"
+      error: "Could not answer your question",
     });
   }
 });
-
 
 export default router;
