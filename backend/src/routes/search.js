@@ -122,23 +122,13 @@ router.post("/ask", async (req, res) => {
     const embedding = await generateEmbedding(question.trim());
 
     const titlesResult = await pool.query(
-      `SELECT id, name
+  `SELECT id, name
    FROM titles
-   WHERE
-     POSITION(LOWER(name) IN LOWER($1)) > 0
-     OR (
-       type = 'album'
-       AND artist IS NOT NULL
-       AND POSITION(LOWER(artist) IN LOWER($1)) > 0
-     )
-   ORDER BY
-     CASE
-       WHEN POSITION(LOWER(name) IN LOWER($1)) > 0 THEN 0
-       ELSE 1
-     END
+   WHERE POSITION(LOWER(name) IN LOWER($1)) > 0
+   ORDER BY POSITION(LOWER(name) IN LOWER($1))
    LIMIT 1`,
-      [question],
-    );
+  [question],
+);
 
     if (titlesResult.rows.length === 0) {
       return res.json({
@@ -216,8 +206,20 @@ router.post("/ask", async (req, res) => {
   A review does not need to mention the title by name because
   all provided reviews belong to the identified title.
 
-  Return YES if the reviews provide any useful opinions or
-  sentiment relevant to the question.
+  Return YES if at least one review contains information
+that directly or indirectly answers the question.
+
+For specific questions, match the actual meaning of the review,
+not just exact keywords.
+
+For example:
+Question: What do people think about the visuals?
+Review: A masterpiece with stunning visuals.
+Answer: YES
+
+Question: What do people think about the acting?
+Review: The science and space exploration are fascinating.
+Answer: NO
 
   Return NO only if the reviews genuinely provide no useful
   information to answer the question.
@@ -236,11 +238,17 @@ router.post("/ask", async (req, res) => {
       temperature: 0,
     });
 
-    const isRelevant = relevanceCheck.choices[0].message.content
-      .trim()
-      .toUpperCase();
+    const relevanceResponse =
+    relevanceCheck.choices[0].message.content.trim().toUpperCase();
 
-    if (isRelevant !== "YES") {
+console.log("Ask Reviews question:", question);
+console.log("Matched title:", matchedTitle.name);
+console.log("Retrieved review IDs:", reviews.map((r) => r.id));
+console.log("Relevance checker response:", relevanceResponse);
+
+const isRelevant = /^YES\b/.test(relevanceResponse);
+
+if (!isRelevant)  {
       return res.json({
         question,
         answer:
@@ -261,7 +269,11 @@ router.post("/ask", async (req, res) => {
 
     WRITING STYLE:
     - Write like a person naturally explaining what viewers think about a movie or album.
-    - Use one well-written paragraph of approximately 3-5 sentences.
+    - Use 1-3 sentences depending on how much useful information
+       the reviews contain.
+    - Never add sentences just to make the answer longer.
+    - Prefer a short, precise answer over a detailed answer with
+  repeated or unsupported interpretations.
     - Start directly with the overall impression.
     - Connect positive and negative opinions naturally using words like
       "however", "while", and "although".
@@ -280,8 +292,26 @@ router.post("/ask", async (req, res) => {
     - Avoid generic statements like "opinions are mixed" without explaining why.
     - Never exaggerate the overall sentiment.
     - Do not turn a small set of reviews into claims about all listeners.
+    - Do not describe opinions as "one reviewer", "a single reviewer",
+       or "another reviewer".
+    - Do not narrate or count individual reviews.
+...
     -Do not mention the number as one user wrote this or that but just say a few 
-    people or just some or any word to describe a small number.
+     people or just some or any word to describe a small number.
+    - Do not narrate or count individual reviews unnecessarily.
+    - When multiple reviews express a similar opinion, describe them
+      naturally using phrases like "some viewers" or "several listeners".
+    - When only one review is available, describe it naturally as
+     "the available review" or "the reviewer".
+    - Never use plural language to describe an opinion supported by
+      only one review.
+    - Do not repeatedly emphasize the number of reviews.
+    - Avoid repeatedly mentioning that only one review is available.
+    - State that feedback is limited only when useful for understanding
+     the answer.
+    - Keep answers concise when the available reviews contain little detail.
+    - Do not fill the paragraph with repeated interpretations of the same rating.
+
 
     STRICT FORMATTING:
     - Plain text only.
@@ -304,6 +334,12 @@ router.post("/ask", async (req, res) => {
     - Preserve the original sentiment and meaning when rewriting.
     - If a review's meaning is unclear, do not guess or invent an interpretation.
     - Use polished, natural English throughout the answer.
+    - Never invent specific qualities, strengths, weaknesses, or
+      audience reactions that are not explicitly supported by reviews.
+    - A positive rating alone does not establish why someone liked
+      a movie or album.
+    - Do not turn a simple rating into claims about strong execution,
+      storytelling, production, or audience appeal.
   `,
         },
         {
