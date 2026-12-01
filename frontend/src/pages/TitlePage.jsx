@@ -5,7 +5,6 @@ import StarRating from "../components/StarRating.jsx";
 import Threads from "../components/Threads.jsx";
 import Poster from "../components/Poster.jsx";
 
-
 export default function TitlePage({ token }) {
   const { id } = useParams();
 
@@ -292,9 +291,16 @@ async function handleDeleteReview(reviewId) {
       {reviews.map((r) => (
         <div key={r.id} className="review-item">
           <div className="review-top">
-            <span className="review-user">
-              {r.username || "Anonymous"}
-            </span>
+            {r.username ? (
+            <Link
+              to={`/users/${encodeURIComponent(r.username)}`}
+              className="review-user"
+            >
+              {r.username}
+            </Link>
+          ) : (
+            <span className="review-user">Anonymous</span>
+          )}
 
             <span className="review-stars">
               {"★".repeat(r.rating)}
