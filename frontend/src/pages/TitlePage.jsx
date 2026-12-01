@@ -14,7 +14,8 @@ export default function TitlePage({ token }) {
   const [revealedSpoilers, setRevealedSpoilers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
+  const [editingReview, setEditingReview] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [myLists, setMyLists] = useState([]);
   const [selectedList, setSelectedList] = useState("");
   const [listMessage, setListMessage] = useState("");
@@ -77,6 +78,44 @@ export default function TitlePage({ token }) {
 
     loadLists();
   }, [token]);
+
+  async function handleUpdateReview(e) {
+    e.preventDefault();
+    setSavingEdit(true);
+
+    try {
+        await api(`/reviews/${editingReview.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+                rating: Number(editingReview.rating),
+                review: editingReview.review
+            })
+        });
+
+        await loadTitle();
+        setEditingReview(null);
+    } catch (err) {
+        setError(err.message);
+    } finally {
+        setSavingEdit(false);
+    }
+}
+
+async function handleDeleteReview(reviewId) {
+    if (!window.confirm("Are you sure you want to delete this review?")) {
+        return;
+    }
+
+    try {
+        await api(`/reviews/${reviewId}`, {
+            method: "DELETE"
+        });
+
+        setReviews(prev => prev.filter(r => r.id !== reviewId));
+    } catch (err) {
+        setError(err.message);
+    }
+}
 
   async function handleAddToList() {
     if (!selectedList) {
@@ -307,12 +346,74 @@ export default function TitlePage({ token }) {
   ) : (
     <p>{r.review}</p>
   )
+  
 )}
+{token && r.username === localStorage.getItem("username") && (
+    <div>
+        {editingReview?.id === r.id ? (
+            <form onSubmit={handleUpdateReview}>
+                <StarRating
+                    value={editingReview.rating}
+                    onChange={(value) =>
+                        setEditingReview({
+                            ...editingReview,
+                            rating: value
+                        })
+                    }
+                />
 
+                <textarea
+                    value={editingReview.review}
+                    onChange={(e) =>
+                        setEditingReview({
+                            ...editingReview,
+                            review: e.target.value
+                        })
+                    }
+                />
+
+                <button className="btn" disabled={savingEdit}>
+                    {savingEdit ? "Saving..." : "Save changes"}
+                </button>
+
+                <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setEditingReview(null)}
+                >
+                    Cancel
+                </button>
+            </form>
+        ) : (
+            <>
+                <button
+                    className="btn"
+                    onClick={() => setEditingReview({
+                        id: r.id,
+                        rating: r.rating,
+                        review: r.review || ""
+                    })}
+                >
+                    Edit
+                </button>
+
+                <button
+                    className="btn"
+                    onClick={() => handleDeleteReview(r.id)}
+                >
+                    Delete
+                </button>
+            </>
+        )}
+    </div>
+)}
         </div>
       ))}
                <Threads titleId={id} token={token} />
+               
 
     </div>
   );
 }
+
+

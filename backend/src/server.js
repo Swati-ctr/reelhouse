@@ -148,10 +148,11 @@ app.post("/reviews/:id/retry", requireAuth, async (req, res) => {
 
 
 
+
 app.patch("/reviews/:id", requireAuth, async (req, res) => {
     try {
         const id = Number(req.params.id);
-        const rating = req.body.rating;
+        const { rating, review } = req.body;
 
         if (!Number.isInteger(id) || id < 1) {
             return res.status(400).json({ error: "Invalid ID" });
@@ -161,29 +162,44 @@ app.patch("/reviews/:id", requireAuth, async (req, res) => {
             return res.status(400).json({ error: "Invalid Rating" });
         }
 
+        if (typeof review !== "string") {
+            return res.status(400).json({ error: "Invalid review" });
+        }
+
         const result = await pool.query(
             `UPDATE reviews
-             SET rating = $1
-             WHERE id = $2 AND user_id = $3
+             SET rating = $1,
+                 review = $2,
+                 is_spoiler = CASE WHEN reviews.review IS DISTINCT FROM $2 THEN false ELSE is_spoiler END,
+                 is_toxic = CASE WHEN reviews.review IS DISTINCT FROM $2 THEN false ELSE is_toxic END,
+                 ai_status = CASE WHEN reviews.review IS DISTINCT FROM $2 THEN 'pending' ELSE ai_status END,
+                 moderation_status = CASE WHEN reviews.review IS DISTINCT FROM $2 THEN 'pending' ELSE moderation_status END,
+                 embedding = CASE WHEN reviews.review IS DISTINCT FROM $2 THEN NULL ELSE embedding END
+             WHERE id = $3 AND user_id = $4
              RETURNING *`,
-            [rating, id, req.userId]
+            [rating, review, id, req.userId]
         );
 
         if (result.rows.length === 0) {
-            return res.status(404).json({
-                error: "Review not found"
-            });
+            return res.status(404).json({ error: "Review not found" });
         }
+
+        const updatedReview = result.rows[0];
 
         await clearTasteSearchCache();
 
-        res.status(200).json(result.rows[0]);
+        if (updatedReview.ai_status === "pending") {
+            await enqueueAnalysis(updatedReview.id);
+        }
+
+        res.status(200).json(updatedReview);
 
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Database failed" });
     }
 });
+
 
 
 app.delete("/reviews/:id", requireAuth, async (req, res) => {

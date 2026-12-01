@@ -9,6 +9,8 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const [editingReview, setEditingReview] = useState(null);
+const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -31,6 +33,44 @@ export default function Profile() {
   if (error) return <p className="error center">{error}</p>;
   if (!user) return <p className="error center">User not found.</p>;
 
+
+  async function handleUpdateReview(e) {
+    e.preventDefault();
+    setSavingEdit(true);
+
+    try {
+        await api(`/reviews/${editingReview.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+                rating: Number(editingReview.rating),
+                review: editingReview.review
+            })
+        });
+
+        const data = await api(`/users/${username}`);
+        setReviews(data.reviews);
+        setEditingReview(null);
+    } catch (err) {
+        setError(err.message);
+    } finally {
+        setSavingEdit(false);
+    }
+}
+
+async function handleDeleteReview(reviewId) {
+    if (!window.confirm("Delete this review?")) return;
+
+    try {
+        await api(`/reviews/${reviewId}`, {
+            method: "DELETE"
+        });
+
+        setReviews(prev => prev.filter(r => r.id !== reviewId));
+    } catch (err) {
+        setError(err.message);
+    }
+}
+
   return (
     <div>
       <div className="profile-head">
@@ -48,6 +88,67 @@ export default function Profile() {
             <span className="review-stars">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
             <p className="diary-date">{new Date(r.created_at).toLocaleDateString()}</p>
             {r.review && <p>{r.review}</p>}
+
+            {username === localStorage.getItem("username") && (
+    <div onClick={(e) => e.stopPropagation()}>
+        {editingReview?.id === r.id ? (
+            <form onSubmit={handleUpdateReview}>
+                <select
+                    value={editingReview.rating}
+                    onChange={(e) =>
+                        setEditingReview({
+                            ...editingReview,
+                            rating: Number(e.target.value)
+                        })
+                    }
+                >
+                    {[1, 2, 3, 4, 5].map(n => (
+                        <option key={n} value={n}>{n} stars</option>
+                    ))}
+                </select>
+
+                <textarea
+                    value={editingReview.review}
+                    onChange={(e) =>
+                        setEditingReview({
+                            ...editingReview,
+                            review: e.target.value
+                        })
+                    }
+                />
+
+                <button disabled={savingEdit}>
+                    {savingEdit ? "Saving..." : "Save changes"}
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setEditingReview(null)}
+                >
+                    Cancel
+                </button>
+            </form>
+        ) : (
+            <>
+                <button 
+                type = "button"
+                onClick={() => setEditingReview({
+                    id: r.id,
+                    rating: r.rating,
+                    review: r.review || ""
+                })}>
+                    Edit
+                </button>
+
+                <button 
+                type = "button"
+                onClick={() => handleDeleteReview(r.id)}>
+                    Delete
+                </button>
+            </>
+        )}
+    </div>
+)}
           </div>
         </div>
       ))}
