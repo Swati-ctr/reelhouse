@@ -122,13 +122,27 @@ router.post("/ask", async (req, res) => {
     const embedding = await generateEmbedding(question.trim());
 
     const titlesResult = await pool.query(
-  `SELECT id, name
-   FROM titles
-   WHERE POSITION(LOWER(name) IN LOWER($1)) > 0
-   ORDER BY POSITION(LOWER(name) IN LOWER($1))
-   LIMIT 1`,
-  [question],
-);
+      `
+  SELECT id, name, type
+  FROM titles
+  WHERE POSITION(LOWER(name) IN LOWER($1)) > 0
+  ORDER BY
+    CASE
+      WHEN LOWER($1) LIKE '%album%'
+        OR LOWER($1) LIKE '%music%'
+        OR LOWER($1) LIKE '%artist%'
+      THEN CASE WHEN type = 'album' THEN 0 ELSE 1 END
+      ELSE CASE WHEN type = 'movie' THEN 0 ELSE 1 END
+    END,
+    CASE
+      WHEN external_id LIKE 'test-%' THEN 1
+      ELSE 0
+    END,
+    POSITION(LOWER(name) IN LOWER($1))
+  LIMIT 1
+  `,
+      [question.trim()],
+    );
 
     if (titlesResult.rows.length === 0) {
       return res.json({
@@ -139,6 +153,8 @@ router.post("/ask", async (req, res) => {
     }
 
     const matchedTitle = titlesResult.rows[0];
+
+    console.log("Ask Reviews matched title:", matchedTitle);
 
     const result = await pool.query(
       `
@@ -164,7 +180,6 @@ router.post("/ask", async (req, res) => {
     );
 
     const reviews = result.rows;
-   
 
     if (reviews.length === 0) {
       return res.json({
@@ -223,7 +238,7 @@ Answer: NO
 
   Return NO only if the reviews genuinely provide no useful
   information to answer the question.
-`
+`,
         },
         {
           role: "user",
@@ -238,17 +253,21 @@ Answer: NO
       temperature: 0,
     });
 
-    const relevanceResponse =
-    relevanceCheck.choices[0].message.content.trim().toUpperCase();
+    const relevanceResponse = relevanceCheck.choices[0].message.content
+      .trim()
+      .toUpperCase();
 
-console.log("Ask Reviews question:", question);
-console.log("Matched title:", matchedTitle.name);
-console.log("Retrieved review IDs:", reviews.map((r) => r.id));
-console.log("Relevance checker response:", relevanceResponse);
+    console.log("Ask Reviews question:", question);
+    console.log("Matched title:", matchedTitle.name);
+    console.log(
+      "Retrieved review IDs:",
+      reviews.map((r) => r.id),
+    );
+    console.log("Relevance checker response:", relevanceResponse);
 
-const isRelevant = /^YES\b/.test(relevanceResponse);
+    const isRelevant = /^YES\b/.test(relevanceResponse);
 
-if (!isRelevant)  {
+    if (!isRelevant) {
       return res.json({
         question,
         answer:
