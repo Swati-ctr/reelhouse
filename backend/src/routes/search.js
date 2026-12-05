@@ -133,9 +133,30 @@ router.post("/ask", async (req, res) => {
 
     const titlesResult = await pool.query(
       `
+  WITH matches AS (
+    SELECT
+      id,
+      name,
+      type,
+      external_id,
+      POSITION(LOWER(name) IN LOWER($1)) AS match_pos
+    FROM titles
+  )
   SELECT id, name, type
-  FROM titles
-  WHERE LOWER($1) ~ ('(^|[^a-z0-9])' || LOWER(name) || '([^a-z0-9]|$)')
+  FROM matches
+  WHERE match_pos > 0
+    AND (
+      match_pos = 1
+      OR SUBSTRING(LOWER($1) FROM match_pos - 1 FOR 1) !~ '[a-z0-9]'
+    )
+    AND (
+      match_pos + CHAR_LENGTH(name) > CHAR_LENGTH($1)
+      OR SUBSTRING(
+        LOWER($1)
+        FROM match_pos + CHAR_LENGTH(name)
+        FOR 1
+      ) !~ '[a-z0-9]'
+    )
   ORDER BY
     CASE
       WHEN LOWER($1) LIKE '%album%'
@@ -144,11 +165,8 @@ router.post("/ask", async (req, res) => {
       THEN CASE WHEN type = 'album' THEN 0 ELSE 1 END
       ELSE CASE WHEN type = 'movie' THEN 0 ELSE 1 END
     END,
-    CASE
-      WHEN external_id LIKE 'test-%' THEN 1
-      ELSE 0
-    END,
-    POSITION(LOWER(name) IN LOWER($1))
+    CASE WHEN external_id LIKE 'test-%' THEN 1 ELSE 0 END,
+    match_pos
   LIMIT 1
   `,
       [question.trim()],
