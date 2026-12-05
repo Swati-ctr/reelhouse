@@ -212,14 +212,15 @@ The spoiler detection system was evaluated using a manually labelled dataset of 
 
 | Metric          | Result |
 | --------------- | -----: |
+| Dataset Size    |    100 |
 | True Positives  |     50 |
 | False Positives |      0 |
-| False Negatives |      1 |
-| True Negatives  |     49 |
-| Accuracy        |    99% |
+| False Negatives |      0 |
+| True Negatives  |     50 |
+| Accuracy        |   100% |
 | Precision       |   100% |
-| Recall          | 98.04% |
-| F1-Score        | 99.01% |
+| Recall          |   100% |
+| F1-score        |   100% |
 
 ### Evaluation Details
 
