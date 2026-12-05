@@ -56,15 +56,17 @@ The script evaluates predictions independently. It does not connect to or update
 
 ## Latest Evaluation Results
 
-- Dataset size: 100 synthetic examples
-- True positives: 50
-- False positives: 0
-- False negatives: 0
-- True negatives: 50
-- Accuracy: 100%
-- Precision: 100%
-- Recall: 100%
-- F1-score: 100%
+| Metric | Result |
+|---|---:|
+| Dataset size | 100 |
+| True Positives | 50 |
+| False Positives | 0 |
+| False Negatives | 0 |
+| True Negatives | 50 |
+| Accuracy | 100% |
+| Precision | 100% |
+| Recall | 100% |
+| F1-score | 100% |
 
 These results are measured against the corrected labels in the curated synthetic dataset. They do not establish real-world accuracy.
 
