@@ -54,6 +54,20 @@ The evaluation script uses the same model, system prompt, JSON response format, 
 
 The script evaluates predictions independently. It does not connect to or update the Reelhouse database.
 
+## Latest Evaluation Results
+
+- Dataset size: 100 synthetic examples
+- True positives: 50
+- False positives: 0
+- False negatives: 0
+- True negatives: 50
+- Accuracy: 100%
+- Precision: 100%
+- Recall: 100%
+- F1-score: 100%
+
+These results are measured against the corrected labels in the curated synthetic dataset. They do not establish real-world accuracy.
+
 ## Important Note
 
 The dataset consists of curated synthetic examples, not real user reviews. Therefore, the reported metrics represent performance on this test dataset and should not be interpreted as general real-world or production accuracy.
