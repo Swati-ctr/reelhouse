@@ -1,4 +1,8 @@
 import "dotenv/config";
+
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET environment variable is required");
+}
 import pool from "./db.js";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -15,8 +19,14 @@ import { enqueueAnalysis } from "./queue.js";
 import searchRouter from "./routes/search.js";
 import recommendationsRouter from "./routes/recommendations.js";
 import { connectRedis, clearTasteSearchCache } from "./redis.js";
+import {
+  reviewCreateLimiter,
+  reviewRetryLimiter,
+} from "./middleware/actionlimiters.js";
 
 const app = express();
+
+app.set("trust proxy", 1);
 app.use(helmet());
 
 const loginLimiter = rateLimit({
@@ -108,7 +118,7 @@ app.get("/reviews", async (req, res) => {
   }
 });
 
-app.post("/reviews", requireAuth, async (req, res) => {
+app.post("/reviews", requireAuth, reviewCreateLimiter, async (req, res) => {
   try {
     const { title_id, rating, review, is_anonymous } = req.body;
 
@@ -154,42 +164,47 @@ app.post("/reviews", requireAuth, async (req, res) => {
   }
 });
 
-app.post("/reviews/:id/retry", requireAuth, async (req, res) => {
-  try {
-    const id = Number(req.params.id);
+app.post(
+  "/reviews/:id/retry",
+  requireAuth,
+  reviewRetryLimiter,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
 
-    const result = await pool.query(
-      `UPDATE reviews
+      const result = await pool.query(
+        `UPDATE reviews
              SET ai_status = 'pending',
                  moderation_status = 'pending'
              WHERE id = $1
                AND user_id = $2
                AND ai_status = 'failed'
              RETURNING id`,
-      [id, req.userId],
-    );
+        [id, req.userId],
+      );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        error: "Failed review not found",
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Failed review not found",
+        });
+      }
+
+      await clearTasteSearchCache();
+
+      await enqueueAnalysis(id);
+
+      res.json({
+        message: "Review analysis requeued",
+      });
+    } catch (error) {
+      console.error("Retry failed:", error);
+
+      res.status(500).json({
+        error: "Could not retry review analysis",
       });
     }
-
-    await clearTasteSearchCache();
-
-    await enqueueAnalysis(id);
-
-    res.json({
-      message: "Review analysis requeued",
-    });
-  } catch (error) {
-    console.error("Retry failed:", error);
-
-    res.status(500).json({
-      error: "Could not retry review analysis",
-    });
-  }
-});
+  },
+);
 
 app.patch("/reviews/:id", requireAuth, async (req, res) => {
   try {

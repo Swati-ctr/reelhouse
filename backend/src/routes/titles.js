@@ -3,7 +3,7 @@ import pool from "../db.js";
 import optionalAuth from "../middleware/optionalAuth.js";
 import requireAuth from "../middleware/requireAuth.js";
 import redisClient from "../redis.js";
-
+import { titleImportLimiter } from "../middleware/actionlimiters.js";
 const router = express.Router();
 
 const cacheEnabled = process.env.CACHE_ENABLED !== "false";
@@ -111,7 +111,7 @@ router.get("/search/albums", async (req, res) => {
   }
 });
 
-router.post("/import", requireAuth, async (req, res) => {
+router.post("/import", requireAuth, titleImportLimiter, async (req, res) => {
   try {
     const { external_id } = req.body;
 
@@ -172,51 +172,55 @@ router.post("/import", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/import/album", requireAuth, async (req, res) => {
-  try {
-    const { external_id } = req.body;
+router.post(
+  "/import/album",
+  requireAuth,
+  titleImportLimiter,
+  async (req, res) => {
+    try {
+      const { external_id } = req.body;
 
-    if (typeof external_id !== "string" || external_id.trim() === "") {
-      return res.status(400).json({
-        error: "external_id is required",
-      });
-    }
+      if (typeof external_id !== "string" || external_id.trim() === "") {
+        return res.status(400).json({
+          error: "external_id is required",
+        });
+      }
 
-    const response = await fetch(
-      `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(external_id)}?inc=artists+tags&fmt=json`,
-      {
-        headers: {
-          "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`,
+      const response = await fetch(
+        `https://musicbrainz.org/ws/2/release-group/${encodeURIComponent(external_id)}?inc=artists+tags&fmt=json`,
+        {
+          headers: {
+            "User-Agent": `Reelhouse/1.0 (${process.env.MUSICBRAINZ_CONTACT})`,
+          },
         },
-      },
-    );
+      );
 
-    if (response.status === 404) {
-      return res.status(404).json({
-        error: "Album not found",
-      });
-    }
+      if (response.status === 404) {
+        return res.status(404).json({
+          error: "Album not found",
+        });
+      }
 
-    if (!response.ok) {
-      return res.status(502).json({
-        error: "MusicBrainz failed",
-      });
-    }
+      if (!response.ok) {
+        return res.status(502).json({
+          error: "MusicBrainz failed",
+        });
+      }
 
-    const album = await response.json();
+      const album = await response.json();
 
-    const name = album.title;
-    const artist = album["artist-credit"]?.[0]?.name ?? null;
-    const genres = album.tags
-      ? album.tags.filter((tag) => tag.count >= 2).map((tag) => tag.name)
-      : [];
-    const year = album["first-release-date"]
-      ? Number(album["first-release-date"].slice(0, 4))
-      : null;
-    const poster_url = `https://coverartarchive.org/release-group/${album.id}/front-250`;
+      const name = album.title;
+      const artist = album["artist-credit"]?.[0]?.name ?? null;
+      const genres = album.tags
+        ? album.tags.filter((tag) => tag.count >= 2).map((tag) => tag.name)
+        : [];
+      const year = album["first-release-date"]
+        ? Number(album["first-release-date"].slice(0, 4))
+        : null;
+      const poster_url = `https://coverartarchive.org/release-group/${album.id}/front-250`;
 
-    const result = await pool.query(
-      `INSERT INTO titles (external_id, type, name, year, poster_url, artist,genres)
+      const result = await pool.query(
+        `INSERT INTO titles (external_id, type, name, year, poster_url, artist,genres)
        VALUES ($1, 'album', $2, $3, $4, $5, $6)
        ON CONFLICT (type, external_id)
        DO UPDATE SET
@@ -226,17 +230,18 @@ router.post("/import/album", requireAuth, async (req, res) => {
          artist = EXCLUDED.artist,
          genres = EXCLUDED.genres
        RETURNING *`,
-      [album.id, name, year, poster_url, artist, genres],
-    );
+        [album.id, name, year, poster_url, artist, genres],
+      );
 
-    return res.status(201).json(result.rows[0]);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      error: "Internal server error",
-    });
-  }
-});
+      return res.status(201).json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        error: "Internal server error",
+      });
+    }
+  },
+);
 
 router.get("/:id", optionalAuth, async (req, res) => {
   try {

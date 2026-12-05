@@ -170,7 +170,9 @@ router.post("/", requireAuth, threadLimiter, async (req, res) => {
     try {
       isSpoiler = await detectThreadSpoiler(heading.trim(), body);
 
-      const isToxic = await detectThreadToxicity(`${heading.trim()}\n${body}`);
+      const isToxic = await detectThreadToxicity(
+        `${heading.trim()}\n${body ?? ""}`,
+      );
 
       if (isToxic) {
         return res.status(400).json({
