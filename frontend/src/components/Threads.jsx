@@ -184,7 +184,7 @@ export default function Threads({ titleId, token }) {
             {token && (
               <button
                 type="button"
-                className="reply-action"
+                className="btn reply-action"
                 onClick={() => {
                   setActiveReplyTo((prev) => ({
                     ...prev,

@@ -1,0 +1,513 @@
+{
+  "sample_size": 100,
+  "tp": 50,
+  "fp": 0,
+  "fn": 1,
+  "tn": 49,
+  "precision": 1,
+  "recall": 0.9803921568627451,
+  "f1": 0.99009900990099,
+  "accuracy": 0.99,
+  "results": [
+    {
+      "id": "R089",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R057",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R019",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R062",
+      "true_spoiler": true,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R045",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R056",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R021",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R079",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R013",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R042",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R017",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R055",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R051",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R030",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R093",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R097",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R006",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R083",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R012",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R064",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R029",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R005",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R058",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R025",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R087",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R075",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R035",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R007",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R068",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R063",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R003",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R077",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R046",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R060",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R034",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R100",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R014",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R090",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R078",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R074",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R076",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R001",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R096",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R059",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R031",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R086",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R095",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R048",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R049",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R088",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R037",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R024",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R028",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R002",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R022",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R084",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R066",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R073",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R081",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R044",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R010",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R098",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R082",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R061",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R011",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R053",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R040",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R009",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R016",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R092",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R043",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R027",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R072",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R069",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R020",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R026",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R080",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R008",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R071",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R018",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R052",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R041",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R065",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R033",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R099",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R050",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R032",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R004",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R015",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R036",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R085",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R070",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R094",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R091",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R023",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R038",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R047",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R039",
+      "true_spoiler": true,
+      "predicted_spoiler": true
+    },
+    {
+      "id": "R054",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    },
+    {
+      "id": "R067",
+      "true_spoiler": false,
+      "predicted_spoiler": false
+    }
+  ]
+}

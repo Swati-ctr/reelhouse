@@ -9,3 +9,7 @@ backend/.env
 backend/.env.*
 frontend/.env
 frontend/.env.*
+
+# Keep environment templates in Git
+!backend/.env.example
+!frontend/.env.example

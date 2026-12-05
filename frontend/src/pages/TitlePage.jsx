@@ -27,7 +27,6 @@ export default function TitlePage({ token }) {
   const [posting, setPosting] = useState(false);
   const [retryingReview, setRetryingReview] = useState(null);
 
-
   async function loadTitle() {
     try {
       const data = await api(`/titles/${id}`);
@@ -42,20 +41,20 @@ export default function TitlePage({ token }) {
   }
 
   async function handleRetry(reviewId) {
-  setRetryingReview(reviewId);
+    setRetryingReview(reviewId);
 
-  try {
-    await api(`/reviews/${reviewId}/retry`, {
-      method: "POST"
-    });
+    try {
+      await api(`/reviews/${reviewId}/retry`, {
+        method: "POST",
+      });
 
-    await loadTitle();
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setRetryingReview(null);
+      await loadTitle();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRetryingReview(null);
+    }
   }
-}
 
   useEffect(() => {
     setLoading(true);
@@ -83,38 +82,38 @@ export default function TitlePage({ token }) {
     setSavingEdit(true);
 
     try {
-        await api(`/reviews/${editingReview.id}`, {
-            method: "PATCH",
-            body: JSON.stringify({
-                rating: Number(editingReview.rating),
-                review: editingReview.review
-            })
-        });
+      await api(`/reviews/${editingReview.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          rating: Number(editingReview.rating),
+          review: editingReview.review,
+        }),
+      });
 
-        await loadTitle();
-        setEditingReview(null);
+      await loadTitle();
+      setEditingReview(null);
     } catch (err) {
-        setError(err.message);
+      setError(err.message);
     } finally {
-        setSavingEdit(false);
+      setSavingEdit(false);
     }
-}
+  }
 
-async function handleDeleteReview(reviewId) {
+  async function handleDeleteReview(reviewId) {
     if (!window.confirm("Are you sure you want to delete this review?")) {
-        return;
+      return;
     }
 
     try {
-        await api(`/reviews/${reviewId}`, {
-            method: "DELETE"
-        });
+      await api(`/reviews/${reviewId}`, {
+        method: "DELETE",
+      });
 
-        setReviews(prev => prev.filter(r => r.id !== reviewId));
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
     } catch (err) {
-        setError(err.message);
+      setError(err.message);
     }
-}
+  }
 
   async function handleAddToList() {
     if (!selectedList) {
@@ -129,8 +128,8 @@ async function handleDeleteReview(reviewId) {
       await api(`/lists/${selectedList}/items`, {
         method: "POST",
         body: JSON.stringify({
-          title_id: Number(id)
-        })
+          title_id: Number(id),
+        }),
       });
 
       setListMessage("Added to list successfully!");
@@ -159,8 +158,8 @@ async function handleDeleteReview(reviewId) {
           title_id: Number(id),
           rating,
           review: text,
-          is_anonymous: anonymous
-        })
+          is_anonymous: anonymous,
+        }),
       });
 
       setRating(0);
@@ -181,9 +180,7 @@ async function handleDeleteReview(reviewId) {
   return (
     <div>
       <div className="title-head">
-        {title.poster_url && (
-          <Poster src={title.poster_url} alt={title.name} />
-        )}
+        {title.poster_url && <Poster src={title.poster_url} alt={title.name} />}
 
         <div>
           <h1>{title.name}</h1>
@@ -195,11 +192,11 @@ async function handleDeleteReview(reviewId) {
       </div>
 
       {title.ai_summary && (
-  <div className="card" style={{ marginTop: 24, marginBottom: 24 }}>
-    <h3>AI Audience Summary</h3>
-    <p>{title.ai_summary}</p>
-  </div>
-)}
+        <div className="card" style={{ marginTop: 24, marginBottom: 24 }}>
+          <h3>AI Audience Summary</h3>
+          <p>{title.ai_summary}</p>
+        </div>
+      )}
 
       {/* Add to list */}
       {token && (
@@ -214,6 +211,7 @@ async function handleDeleteReview(reviewId) {
           ) : (
             <>
               <select
+                className="watchlist-select"
                 value={selectedList}
                 onChange={(e) => setSelectedList(e.target.value)}
               >
@@ -292,15 +290,15 @@ async function handleDeleteReview(reviewId) {
         <div key={r.id} className="review-item">
           <div className="review-top">
             {r.username ? (
-            <Link
-              to={`/users/${encodeURIComponent(r.username)}`}
-              className="review-user"
-            >
-              {r.username}
-            </Link>
-          ) : (
-            <span className="review-user">Anonymous</span>
-          )}
+              <Link
+                to={`/users/${encodeURIComponent(r.username)}`}
+                className="review-user"
+              >
+                {r.username}
+              </Link>
+            ) : (
+              <span className="review-user">Anonymous</span>
+            )}
 
             <span className="review-stars">
               {"★".repeat(r.rating)}
@@ -308,118 +306,112 @@ async function handleDeleteReview(reviewId) {
             </span>
           </div>
           {r.created_at && (
+            <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+              Posted: {new Date(r.created_at).toLocaleString()}
+            </p>
+          )}
           <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
-          Posted: {new Date(r.created_at).toLocaleString()}
-           </p>
-        )}
-        <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
-    {r.ai_status === "failed"
-        ? "❌ AI analysis failed"
-        : r.moderation_status === "pending"
-        ? "⏳ AI analysis pending"
-        : r.moderation_status === "approved"
-        ? "✅ Approved"
-        : r.moderation_status === "hidden"
-        ? "🚫 Hidden by moderation"
-        : ""}
-</p>
+            {r.ai_status === "failed"
+              ? "❌ AI analysis failed"
+              : r.moderation_status === "pending"
+                ? "⏳ AI analysis pending"
+                : r.moderation_status === "approved"
+                  ? "✅ Approved"
+                  : r.moderation_status === "hidden"
+                    ? "🚫 Hidden by moderation"
+                    : ""}
+          </p>
 
-      {r.ai_status === "failed" && (
-  <button
-    className="btn"
-    onClick={() => handleRetry(r.id)}
-    disabled={retryingReview === r.id}
-  >
-    {retryingReview === r.id
-      ? "Retrying..."
-      : "Retry AI Analysis"}
-  </button>
-)}
+          {r.ai_status === "failed" && (
+            <button
+              className="btn"
+              onClick={() => handleRetry(r.id)}
+              disabled={retryingReview === r.id}
+            >
+              {retryingReview === r.id ? "Retrying..." : "Retry AI Analysis"}
+            </button>
+          )}
 
-          {r.review && (
-  r.is_spoiler && !revealedSpoilers.includes(r.id) ? (
-    <div>
-      <p className="muted">⚠️ This review contains spoilers.</p>
-      <button
-        className="btn"
-        onClick={() =>
-          setRevealedSpoilers([...revealedSpoilers, r.id])
-        }
-      >
-        Reveal spoiler
-      </button>
-    </div>
-  ) : (
-    <p>{r.review}</p>
-  )
-  
-)}
-{token && r.username === localStorage.getItem("username") && (
-    <div>
-        {editingReview?.id === r.id ? (
-            <form onSubmit={handleUpdateReview}>
-                <StarRating
+          {r.review &&
+            (r.is_spoiler && !revealedSpoilers.includes(r.id) ? (
+              <div>
+                <p className="muted">⚠️ This review contains spoilers.</p>
+                <button
+                  className="btn"
+                  onClick={() =>
+                    setRevealedSpoilers([...revealedSpoilers, r.id])
+                  }
+                >
+                  Reveal spoiler
+                </button>
+              </div>
+            ) : (
+              <p>{r.review}</p>
+            ))}
+          {token && r.username === localStorage.getItem("username") && (
+            <div>
+              {editingReview?.id === r.id ? (
+                <form onSubmit={handleUpdateReview}>
+                  <StarRating
                     value={editingReview.rating}
                     onChange={(value) =>
-                        setEditingReview({
-                            ...editingReview,
-                            rating: value
-                        })
+                      setEditingReview({
+                        ...editingReview,
+                        rating: value,
+                      })
                     }
-                />
+                  />
 
-                <textarea
+                  <textarea
                     value={editingReview.review}
                     onChange={(e) =>
-                        setEditingReview({
-                            ...editingReview,
-                            review: e.target.value
-                        })
+                      setEditingReview({
+                        ...editingReview,
+                        review: e.target.value,
+                      })
                     }
-                />
+                  />
 
-                <button className="btn" disabled={savingEdit}>
+                  <button className="btn" disabled={savingEdit}>
                     {savingEdit ? "Saving..." : "Save changes"}
-                </button>
+                  </button>
 
-                <button
+                  <button
                     type="button"
                     className="btn"
                     onClick={() => setEditingReview(null)}
-                >
+                  >
                     Cancel
-                </button>
-            </form>
-        ) : (
-            <>
-                <button
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <button
                     className="btn"
-                    onClick={() => setEditingReview({
+                    onClick={() =>
+                      setEditingReview({
                         id: r.id,
                         rating: r.rating,
-                        review: r.review || ""
-                    })}
-                >
+                        review: r.review || "",
+                      })
+                    }
+                  >
                     Edit
-                </button>
+                  </button>
 
-                <button
+                  <button
                     className="btn"
                     onClick={() => handleDeleteReview(r.id)}
-                >
+                  >
                     Delete
-                </button>
-            </>
-        )}
-    </div>
-)}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       ))}
-               <Threads titleId={id} token={token} />
-               
-
+      <Threads titleId={id} token={token} />
     </div>
   );
 }
-
-

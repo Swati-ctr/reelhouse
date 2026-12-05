@@ -287,39 +287,45 @@
 .reply-meta {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 8px;
 }
 
 .reply-action {
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-  font-weight: 600;
-  padding: 4px 6px;
+  padding: 8px 16px;
+  font-size: 14px;
+  margin: 0;
 }
 
 .reply-votes {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 10px;
   width: fit-content;
   font-weight: 600;
 }
 
 .reply-vote-btn {
-  border: 0;
-  background: transparent;
-  color: var(--muted, #999);
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted, #999) !important;
   font-size: 18px;
+  font-weight: bold;
   cursor: pointer;
-  padding: 3px 6px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
 }
 
-.reply-vote-btn:hover:not(:disabled) {
-  color: var(--accent);
+.reply-votes .reply-votes button.reply-vote-btn:hover:not(:disabled) {
+  color: var(--accent) !important;
+  background-color: var(--accent-bg) !important;
+  border: 1px solid var(--accent) !important;
+  opacity: 1 !important;
 }
 
 .reply-vote-btn:disabled {
@@ -345,12 +351,80 @@
 }
 
 @media (max-width: 600px) {
+  .reply-tree-item {
+    padding: 10px;
+    min-width: 0;
+  }
+
   .reply-children {
-    margin-left: 8px;
+    margin-left: 6px;
     padding-left: 8px;
   }
 
-  .reply-tree-item {
-    padding: 10px;
+  .reply-meta {
+    gap: 8px;
+  }
+
+  .reply-composer {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .reply-composer textarea {
+    width: 100%;
+    font-size: 14px;
+  }
+
+  .reply-votes {
+    gap: 5px;
+  }
+
+  .reply-vote-btn {
+    padding: 6px 10px;
+  }
+}
+
+.auth-switch-link {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.2s ease;
+}
+
+.auth-switch-link:hover {
+  background: var(--accent);
+  color: white;
+}
+.watchlist-select {
+  width: 220px;
+  max-width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  outline: none;
+}
+
+.watchlist-select:focus {
+  border-color: var(--accent);
+}
+
+.watchlist-select option {
+  background: var(--card);
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .watchlist-select {
+    width: 100%;
+    margin-bottom: 10px;
   }
 }

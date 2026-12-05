@@ -15,15 +15,14 @@ export default function Register({ setToken }) {
     setError("");
     setLoading(true);
     try {
-        const data = await api("/auth/register", {
-          method: "POST",
-          body: JSON.stringify({ email,username, password })
-        });
+      const data = await api("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ email, username, password }),
+      });
 
-        localStorage.setItem("token", data.token);
-        setToken(data.token);
-        navigate("/");
-
+      localStorage.setItem("token", data.token);
+      setToken(data.token);
+      navigate("/");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -34,12 +33,49 @@ export default function Register({ setToken }) {
   return (
     <form className="form card" onSubmit={handleSubmit}>
       <h2>Create your Account</h2>
-      <input type="text" placeholder="Username"  value={username} onChange={(e) => setName(e.target.value)} required />
-       <p>Already have an account? <Link to="/login">Login</Link></p>
-      <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <input
+        type="text"
+        placeholder="Username"
+        value={username}
+        onChange={(e) => setName(e.target.value)}
+        required
+      />
+      <p>
+        Already have an account?{" "}
+        <Link
+          to="/login"
+          style={{
+            display: "inline-block",
+            padding: "6px 14px",
+            marginLeft: "6px",
+            background: "var(--accent)",
+            color: "var(--bg)",
+            borderRadius: "20px",
+            fontWeight: "bold",
+            textDecoration: "none",
+          }}
+        >
+          Login
+        </Link>
+      </p>
+      <input
+        type="email"
+        placeholder="Email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required
+      />
+      <input
+        type="password"
+        placeholder="Password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        required
+      />
       {error && <p className="error">{error}</p>}
-      <button className="btn" disabled={loading}>{loading ? "Registering ..." : "Register"}</button>
+      <button className="btn" disabled={loading}>
+        {loading ? "Registering ..." : "Register"}
+      </button>
     </form>
   );
 }

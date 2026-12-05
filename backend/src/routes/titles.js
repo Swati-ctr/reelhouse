@@ -6,6 +6,8 @@ import redisClient from "../redis.js";
 
 const router = express.Router();
 
+const cacheEnabled = process.env.CACHE_ENABLED !== "false";
+
 router.get("/search", async (req, res) => {
   try {
     const q = req.query.q;
@@ -18,7 +20,7 @@ router.get("/search", async (req, res) => {
 
     const cacheKey = `titles:movie:${q.trim().toLowerCase()}`;
 
-    const cachedResults = await redisClient.get(cacheKey);
+    const cachedResults = cacheEnabled ? await redisClient.get(cacheKey) : null;
 
     if (cachedResults) {
       return res.json(JSON.parse(cachedResults));
@@ -42,7 +44,9 @@ router.get("/search", async (req, res) => {
         : null,
     }));
 
-    await redisClient.setEx(cacheKey, 600, JSON.stringify(movies));
+    if (cacheEnabled) {
+      await redisClient.setEx(cacheKey, 600, JSON.stringify(movies));
+    }
 
     return res.json(movies);
   } catch (error) {
@@ -63,7 +67,7 @@ router.get("/search/albums", async (req, res) => {
 
     const cacheKey = `titles:album:${q.trim().toLowerCase()}`;
 
-    const cachedResults = await redisClient.get(cacheKey);
+    const cachedResults = cacheEnabled ? await redisClient.get(cacheKey) : null;
 
     if (cachedResults) {
       return res.json(JSON.parse(cachedResults));
@@ -95,9 +99,10 @@ router.get("/search/albums", async (req, res) => {
       poster_url: `https://coverartarchive.org/release-group/${g.id}/front-250`,
     }));
 
-   await redisClient.setEx(cacheKey, 600, JSON.stringify(albums));
-
-   return res.json(albums);
+    if (cacheEnabled) {
+      await redisClient.setEx(cacheKey, 600, JSON.stringify(albums));
+    }
+    return res.json(albums);
   } catch (error) {
     console.error(error);
     return res.status(502).json({

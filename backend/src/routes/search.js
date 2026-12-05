@@ -9,6 +9,8 @@ const groq = new Groq({
 });
 const router = express.Router();
 
+const cacheEnabled = process.env.CACHE_ENABLED !== "false";
+
 router.get("/", async (req, res) => {
   try {
     const query = req.query.q;
@@ -28,7 +30,7 @@ router.get("/", async (req, res) => {
 
     const cacheKey = `taste:${type}:${query.trim().toLowerCase()}`;
 
-    const cachedResults = await redisClient.get(cacheKey);
+    const cachedResults = cacheEnabled ? await redisClient.get(cacheKey) : null;
 
     if (cachedResults) {
       return res.json(JSON.parse(cachedResults));
@@ -97,7 +99,9 @@ router.get("/", async (req, res) => {
       results: result.rows,
     };
 
-    await redisClient.setEx(cacheKey, 300, JSON.stringify(response));
+    if (cacheEnabled) {
+      await redisClient.setEx(cacheKey, 300, JSON.stringify(response));
+    }
 
     return res.json(response);
   } catch (error) {
