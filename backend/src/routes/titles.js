@@ -254,10 +254,13 @@ router.get("/:id", optionalAuth, async (req, res) => {
 
     const reviewsResult = await pool.query(
       `SELECT
-         reviews.id,
-         reviews.user_id,
-         reviews.title_id,
-         reviews.rating,
+     reviews.id,
+     CASE
+       WHEN reviews.is_anonymous AND reviews.user_id IS DISTINCT FROM $2 THEN NULL
+       ELSE reviews.user_id
+     END AS user_id,
+     reviews.title_id,
+     reviews.rating,
          reviews.review,
          reviews.is_spoiler,
          reviews.ai_status,
@@ -279,8 +282,10 @@ ORDER BY reviews.created_at DESC`,
       [id, req.userId ?? null],
     );
 
+    const { metadata_embedding, ...safeTitle } = titleResult.rows[0];
+
     return res.json({
-      ...titleResult.rows[0],
+      ...safeTitle,
       reviews: reviewsResult.rows,
     });
   } catch (error) {

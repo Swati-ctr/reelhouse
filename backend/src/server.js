@@ -1,6 +1,7 @@
 import "dotenv/config";
 import pool from "./db.js";
-
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import express from "express";
 import authRouter from "./routes/auth.js";
 import requireAuth from "./middleware/requireAuth.js";
@@ -16,6 +17,32 @@ import recommendationsRouter from "./routes/recommendations.js";
 import { connectRedis, clearTasteSearchCache } from "./redis.js";
 
 const app = express();
+app.use(helmet());
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Please try again later." },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many registration attempts. Please try again later." },
+});
+
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again later." },
+});
+
 app.use(
   cors({
     origin: [
@@ -28,10 +55,13 @@ app.use(
 app.use(express.json());
 app.use("/users", usersRouter);
 app.use("/lists", listsRouter);
-app.use("/titles", titlesRouter);
+app.use("/auth/register", registerLimiter);
+app.use("/auth/login", loginLimiter);
 app.use("/auth", authRouter);
+
+app.use("/search", aiLimiter, searchRouter);
+app.use("/titles", titlesRouter);
 app.use("/threads", threadsRouter);
-app.use("/search", searchRouter);
 app.use("/recommendations", requireAuth, recommendationsRouter);
 
 app.get("/", async (req, res) => {
@@ -50,14 +80,31 @@ app.get("/", async (req, res) => {
 
 app.get("/reviews", async (req, res) => {
   try {
-    const result = await pool.query(
-      "SELECT * FROM reviews WHERE is_toxic = FALSE OR is_toxic IS NULL",
-    );
+    const result = await pool.query(`
+      SELECT
+        reviews.id,
+        reviews.title_id,
+        reviews.rating,
+        reviews.review,
+        reviews.is_spoiler,
+        reviews.is_anonymous,
+        reviews.created_at,
+        CASE
+          WHEN reviews.is_anonymous THEN NULL
+          ELSE users.username
+        END AS username
+      FROM reviews
+      JOIN users ON users.id = reviews.user_id
+      WHERE reviews.moderation_status = 'approved'
+      AND (reviews.is_toxic = FALSE OR reviews.is_toxic IS NULL)
+      AND (reviews.is_spoiler = FALSE OR reviews.is_spoiler IS NULL)
+      ORDER BY reviews.created_at DESC
+    `);
 
     res.status(200).json(result.rows);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "Datbase error" });
+    res.status(500).json({ error: "Database error" });
   }
 });
 
@@ -76,6 +123,12 @@ app.post("/reviews", requireAuth, async (req, res) => {
     ) {
       return res.status(400).json({
         error: "Invalid review details",
+      });
+    }
+
+    if (typeof review === "string" && review.length > 5000) {
+      return res.status(400).json({
+        error: "Review must not exceed 5000 characters",
       });
     }
     const result = await pool.query(
@@ -105,7 +158,6 @@ app.post("/reviews/:id/retry", requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
 
-    // Only the author can retry their own failed review
     const result = await pool.query(
       `UPDATE reviews
              SET ai_status = 'pending',

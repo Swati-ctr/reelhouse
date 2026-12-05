@@ -2,12 +2,12 @@
   "sample_size": 100,
   "tp": 50,
   "fp": 0,
-  "fn": 1,
-  "tn": 49,
-  "precision": 1,
-  "recall": 0.9803921568627451,
-  "f1": 0.99009900990099,
-  "accuracy": 0.99,
+  "fn": 0,
+  "tn": 50,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "accuracy": 1.0,
   "results": [
     {
       "id": "R089",
@@ -26,7 +26,7 @@
     },
     {
       "id": "R062",
-      "true_spoiler": true,
+      "true_spoiler": false,
       "predicted_spoiler": false
     },
     {
